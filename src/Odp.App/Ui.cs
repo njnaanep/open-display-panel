@@ -55,6 +55,20 @@ static class Ui
         return link;
     }
 
+    /// <summary>
+    /// Takes no clicks for a moment. Not IsEnabled, because switching that off throws the keyboard focus somewhere else.
+    /// </summary>
+    public static void SetBusy(UIElement element, bool busy) => (element.IsHitTestVisible, element.Opacity) = (!busy, busy ? 0.5 : 1);
+
+    public static ProgressRing Ring()
+    {
+        var ring = new ProgressRing { Width = 16, Height = 16, IsActive = false, Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(ring, "Changing");
+        return ring;
+    }
+
+    public static void Spin(ProgressRing ring, bool on) { ring.IsActive = on; Show(ring, on); }
+
     public static void Show(UIElement element, bool visible) => element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
 
     public static IEnumerable<DependencyObject> Descendants(DependencyObject root)

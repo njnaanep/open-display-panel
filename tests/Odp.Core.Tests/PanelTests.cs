@@ -206,6 +206,71 @@ public sealed class PanelTests
         Assert.AreEqual(60, b.Monitor.Get(0x12));
     }
 
+    [TestMethod] // Found on the real display: the click that brings the window back also leaves sRGB
+    [DataRow(Preset, M.Srgb, 90)]
+    [DataRow(Game, M.Fps, 100)]
+    public async Task ARefreshCutShortDoesNotForgetTheUsersBrightness(ControlId mode, int value, int held)
+    {
+        await using var b = await PanelBench.StartAsync();
+        await b.Settled(() => b.Panel.Display.Memory.Capabilities is not null);
+        await b.Panel.ChangeAsync(Brightness, 20);
+        await b.Panel.ChangeAsync(mode, value);
+        Assert.AreEqual(held, b.Monitor.Get(0x10));
+        using var clicked = new ManualResetEventSlim();
+        int reads = 0;
+        b.Monitor.OnCall = () => { if (Interlocked.Increment(ref reads) == 1) clicked.Wait(5000); };
+        var refresh = b.Panel.Monitor.RefreshAsync();
+        await b.Settled(() => reads > 0);
+        var leave = b.Panel.LeaveLockAsync(Brightness);
+        clicked.Set();
+        await refresh;
+        await leave;
+        Assert.AreEqual((M.Warm, 0, 20), (b.Monitor.Get(0x14), b.Monitor.Get(0xDC), b.Monitor.Get(0x10)));
+        Assert.AreEqual(20, b.Panel.State.OwnBrightness);
+    }
+
+    [TestMethod] // Quick clicks used to queue up, each taking more than a second
+    public async Task OnlyOneColorOrGameChangeRunsAtATime()
+    {
+        await using var b = await PanelBench.StartAsync();
+        await b.Panel.ChangeAsync(Brightness, 20);
+        b.Clock.Advance(TimeSpan.FromSeconds(3));
+        var said = new List<string>();
+        b.Panel.Announced += said.Add;
+        using var clicked = new ManualResetEventSlim();
+        b.Monitor.OnCall = () => clicked.Wait(5000);
+        var first = b.Panel.ChangeAsync(Preset, M.Cool);
+        Assert.IsTrue(b.Panel.IsSwitching);
+        Assert.AreEqual(Preset, b.Panel.SwitchingRow);
+        Task[] refused = [b.Panel.ChangeAsync(Preset, M.Srgb), b.Panel.ChangeAsync(Game, M.Fps), b.Panel.UseProfileAsync(b.Panel.Profiles.Profiles[0])];
+        Assert.IsTrue(refused.All(t => t.IsCompleted));
+        Assert.AreEqual(3, said.Count(s => s == Texts.StillChanging));
+        var slider = b.Panel.ChangeAsync(Brightness, 35); // sliders are quick and still count
+        clicked.Set();
+        await first;
+        await slider;
+        Assert.IsFalse(b.Panel.IsSwitching);
+        Assert.AreEqual((M.Cool, 0, 35), (b.Monitor.Get(0x14), b.Monitor.Get(0xDC), b.Monitor.Get(0x10)));
+        await b.Panel.ChangeAsync(Preset, M.Normal); // free again
+        Assert.AreEqual(M.Normal, b.Monitor.Get(0x14));
+        clicked.Reset();
+        var undo = b.Panel.UndoAsync();
+        Assert.IsTrue(b.Panel.IsSwitching);
+        clicked.Set();
+        await undo;
+        Assert.AreEqual((M.Cool, false), (b.Monitor.Get(0x14), b.Panel.IsSwitching));
+    }
+
+    [TestMethod]
+    public async Task ASilentMonitorDoesNotLeaveChoicesBlocked()
+    {
+        await using var b = await PanelBench.StartAsync();
+        b.Monitor.Dead = true;
+        await b.Panel.ChangeAsync(Preset, M.Cool);
+        Assert.IsFalse(b.Panel.IsSwitching);
+        Assert.IsNull(b.Panel.SwitchingRow);
+    }
+
     [TestMethod] // R-16.1 to R-16.3, R-16.9
     public async Task ProfilesAreSavedUsedAndDeleted()
     {

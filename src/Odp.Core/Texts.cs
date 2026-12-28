@@ -9,6 +9,7 @@ public sealed record Note(ControlId? Row, bool Warning, string Text, params Note
 public static class Texts
 {
     public const string Waiting = "Waiting for the monitor…";
+    public const string StillChanging = "The last change is still running.";
     public const string RowSilent = "Unavailable until the monitor responds. This is the last known value.";
     public const string NothingLikeIt = "No setting matches. Try a word like “blur” or “color”.";
 

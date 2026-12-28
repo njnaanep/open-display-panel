@@ -14,6 +14,7 @@ sealed partial class SettingRow : UserControl
     readonly Border _note = new() { Visibility = Visibility.Collapsed };
     readonly TextBlock _waiting = new() { Text = Texts.Waiting, Style = Ui.Style("SecondaryText"), Margin = new(48, 0, 16, 12), Visibility = Visibility.Collapsed };
     readonly FrameworkElement? _side;
+    readonly ProgressRing _ring = Ui.Ring();
     (string?, string?) _shownLock;
     Note? _shownNote;
 
@@ -37,6 +38,7 @@ sealed partial class SettingRow : UserControl
             AutomationProperties.SetName(tag, "Belongs to: " + owner);
             heading.Children.Add(new Border { Style = Ui.Style("TagStyle"), Child = tag });
         }
+        heading.Children.Add(_ring);
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left, Children = { heading, Description } };
         _header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         _header.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -72,6 +74,7 @@ sealed partial class SettingRow : UserControl
 
     public void MarkFound(bool found) => _card.Style = Ui.Style(found ? "FoundCardStyle" : "CardStyle");
     public void SetWaiting(bool waiting) => Ui.Show(_waiting, waiting);
+    public void SetChanging(bool changing) => Ui.Spin(_ring, changing);
     public bool FocusControl() => Ui.FocusFirst(_header) || Ui.FocusFirst(_card);
 
     /// <summary>The reason why the control cannot be used, with a way out if there is one.</summary>

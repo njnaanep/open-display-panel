@@ -151,29 +151,35 @@ sealed class ComboControl : IValueControl
     readonly Func<IReadOnlyList<Choice>> _choices;
     readonly Func<int?> _current;
     readonly Func<bool> _enabled;
+    readonly Func<bool>? _busy;
     readonly ComboBox _combo = new() { MinWidth = 190, MinHeight = 32 };
     IReadOnlyList<Choice> _shown = [];
     bool _updating;
+    int? _picked;
 
     public FrameworkElement Element => _combo;
 
-    public ComboControl(string name, string help, Func<IReadOnlyList<Choice>> choices, Func<int?> current, Func<bool> enabled, Func<int, Task> pick)
+    public ComboControl(string name, string help, Func<IReadOnlyList<Choice>> choices, Func<int?> current, Func<bool> enabled, Func<int, Task> pick, Func<bool>? busy = null)
     {
-        (_choices, _current, _enabled) = (choices, current, enabled);
+        (_choices, _current, _enabled, _busy) = (choices, current, enabled, busy);
         AutomationProperties.SetName(_combo, name);
         AutomationProperties.SetHelpText(_combo, help);
         _combo.SelectionChanged += async (_, _) =>
         {
             if (_updating || _combo.SelectedIndex < 0 || _combo.SelectedIndex >= _shown.Count) return;
             int value = _shown[_combo.SelectedIndex].Value;
+            if (_busy?.Invoke() == true) { await pick(value); Refresh(); return; } // refused: show the running choice again
             if (value == _current()) return;
-            await pick(value);
+            _picked = value;
+            try { await pick(value); }
+            finally { _picked = null; }
             Refresh();
         };
     }
 
     public void Refresh()
     {
+        Ui.SetBusy(_combo, _busy?.Invoke() == true);
         if (_combo.IsDropDownOpen) return;
         var choices = _choices();
         _updating = true;
@@ -183,7 +189,7 @@ sealed class ComboControl : IValueControl
             _combo.Items.Clear();
             foreach (var c in choices) _combo.Items.Add(new ComboBoxItem { Content = c.Text, IsEnabled = c.Enabled });
         }
-        int? current = _current();
+        int? current = _picked ?? _current();
         int index = -1;
         for (int i = 0; i < choices.Count; i++) if (choices[i].Value == current) index = i;
         _combo.SelectedIndex = index;
@@ -201,7 +207,7 @@ sealed class PresetControl : IValueControl
     readonly DispatcherQueueTimer _delay;
     IReadOnlyList<ValueName> _values = [];
     bool _updating;
-    int _pending;
+    int? _picked;
 
     public FrameworkElement Element => _group;
 
@@ -219,8 +225,16 @@ sealed class PresetControl : IValueControl
         {
             if (_updating || _group.SelectedIndex < 0) return;
             _delay.Stop();
+            if (_panel.IsSwitching) { Refuse(); return; }
             if (_group.SelectedItem is RadioButton { FocusState: FocusState.Keyboard }) _delay.Start(); else Commit();
         };
+    }
+
+    /// <summary>Only the keyboard gets here. The group ignores a new selection until its own event is over.</summary>
+    void Refuse()
+    {
+        _ = _panel.ChangeAsync(ControlId.Preset, _values[_group.SelectedIndex].Value); // refused there, and said so
+        _group.DispatcherQueue.TryEnqueue(Refresh);
     }
 
     async void Commit()
@@ -228,18 +242,20 @@ sealed class PresetControl : IValueControl
         _delay.Stop();
         if (_group.SelectedIndex < 0 || _group.SelectedIndex >= _values.Count) return;
         int value = _values[_group.SelectedIndex].Value;
+        if (_panel.IsSwitching) { Refuse(); return; }
         if (value == _panel.State[ControlId.Preset].Value) return;
-        _pending++;
+        _picked = value;
         try { await _panel.ChangeAsync(ControlId.Preset, value); }
-        finally { _pending--; }
+        finally { _picked = null; }
         Refresh();
     }
 
     public void Refresh()
     {
-        if (_delay.IsRunning || _pending > 0) return;
+        Ui.SetBusy(_group, _panel.IsSwitching);
+        if (_delay.IsRunning) return;
         var table = _panel.Table;
-        int? current = _panel.State[ControlId.Preset].Value;
+        int? current = _picked ?? _panel.State[ControlId.Preset].Value;
         var all = table?.Values(ControlId.Preset) ?? [];
         // The flyout shows Custom only while it is on.
         IReadOnlyList<ValueName> values = _flyout && table?.Model is not null

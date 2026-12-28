@@ -31,6 +31,13 @@ public sealed class Panel : IAsyncDisposable
     public AppSettings Settings => _settings.Value;
 
     public Note? Note { get; private set; }
+    /// <summary>
+    /// A color, game mode or profile change is running. That takes a second or two, so another one is refused until it is
+    /// done. Otherwise quick clicks pile up and the monitor is still working through them long after the last one.
+    /// </summary>
+    public bool IsSwitching { get; private set; }
+    /// <summary>The row where that change was started.</summary>
+    public ControlId? SwitchingRow { get; private set; }
     /// <summary>What the last "Try again" should repeat.</summary>
     Func<Task>? _tryAgain;
     public DisplayMode? Mode { get; private set; }
@@ -135,7 +142,21 @@ public sealed class Panel : IAsyncDisposable
     public string ValueText(ControlId id, int value) => Texts.Value(Table, id, value);
 
     /// <param name="row">Where to show the message. A "Turn off game mode" link sits in the row it frees.</param>
-    public Task ChangeAsync(ControlId id, int value, ControlId? row = null) => Track(ApplyAsync(id, value, row));
+    public Task ChangeAsync(ControlId id, int value, ControlId? row = null) =>
+        Track(id is ControlId.Preset or ControlId.Game ? SwitchAsync(row ?? id, () => ApplyAsync(id, value, row)) : ApplyAsync(id, value, row));
+
+    async Task SwitchAsync(ControlId? row, Func<Task> work)
+    {
+        if (IsSwitching) { Say(Texts.StillChanging); Redraw(); return; }
+        (IsSwitching, SwitchingRow) = (true, row);
+        Redraw();
+        try { await work(); }
+        finally
+        {
+            (IsSwitching, SwitchingRow) = (false, null);
+            Redraw();
+        }
+    }
 
     /// <summary>Remembers running changes, so that an undo right after a click reverts that click and not the step before it.</summary>
     Task Track(Task change) { _changes = _changes.IsCompleted ? change : Task.WhenAll(_changes, change); return change; }
@@ -191,8 +212,13 @@ public sealed class Panel : IAsyncDisposable
     public async Task UndoAsync()
     {
         await _changes;
-        if (!CanUndo) return;
+        if (!CanUndo || IsSwitching) return;
         var entry = Undo.Next!;
+        await (entry is { NeedsMonitor: true, Slider: null } ? SwitchAsync(null, () => UndoAsync(entry)) : UndoAsync(entry));
+    }
+
+    async Task UndoAsync(UndoEntry entry)
+    {
         var row = Note?.Row;
         ++_change;
         Note = null;
@@ -208,7 +234,7 @@ public sealed class Panel : IAsyncDisposable
     string ModelName => Display.Current?.Identity is { } id ? id.EdidName ?? id.EdidId : "";
     public bool CanUse(Profile p) => Ready && p.Model == ModelName;
 
-    public Task UseProfileAsync(Profile profile) => Track(ApplyAsync(profile));
+    public Task UseProfileAsync(Profile profile) => Track(SwitchAsync(null, () => ApplyAsync(profile)));
 
     async Task ApplyAsync(Profile profile)
     {

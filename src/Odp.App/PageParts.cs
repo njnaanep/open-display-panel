@@ -147,6 +147,7 @@ sealed class PageParts(Core.Panel panel, IPageHost host)
             row.SetLock(Texts.LockReason(table, id, info, state[id].Value), Texts.WayOut(table, info), () => panel.LeaveLockAsync(id));
         else row.SetLock(null);
         row.SetWaiting(state.Slow == id || state.Connection is ConnectionState.Searching or ConnectionState.Waiting);
+        row.SetChanging(panel.SwitchingRow == id);
         ShowNote(row, panel.Note?.Row == id);
     }
 
@@ -315,7 +316,7 @@ sealed class PageParts(Core.Panel panel, IPageHost host)
         {
             const string text = "Ready-made settings. FPS, RTS and Racing also fix brightness and color. Gamer 1 to 3 fix color only.";
             var combo = new ComboControl("Game mode", text, () => Choices(panel, ControlId.Game), () => panel.State[ControlId.Game].Value,
-                () => panel.Ready && panel.State[ControlId.Game].Value is not null, v => panel.ChangeAsync(ControlId.Game, v));
+                () => panel.Ready && panel.State[ControlId.Game].Value is not null, v => panel.ChangeAsync(ControlId.Game, v), () => panel.IsSwitching);
             var row = page.Add(new SettingRow(nameof(ControlId.Game), "\uE7FC", "Game mode", text, MonitorOwner, combo.Element));
             row.Refresh = () => { combo.Refresh(); MonitorState(row, ControlId.Game); };
         }
@@ -413,7 +414,11 @@ sealed class PageParts(Core.Panel panel, IPageHost host)
                 if (shown.Count == 0) list.Children.Add(Ui.Text("No profiles yet.", "LeadText"));
                 page.SetNarrow(page.XamlRoot?.Size.Width <= MainWindow.NarrowWidth);
             }
-            foreach (var (button, profile) in use) button.IsEnabled = panel.CanUse(profile);
+            foreach (var (button, profile) in use)
+            {
+                button.IsEnabled = panel.CanUse(profile);
+                Ui.SetBusy(button, panel.IsSwitching);
+            }
             var note = panel.Note is { Row: null } n ? n : null;
             Ui.Show(result, note is not null);
             result.SetNoteOnly(note, Label, panel.RunAsync);

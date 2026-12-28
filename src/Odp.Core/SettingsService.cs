@@ -150,6 +150,8 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
     /// <summary>A brightness that no mode holds is the user's own, whoever set it.</summary>
     static void Adopt(Session session, IReadOnlyDictionary<ControlId, int> values)
     {
+        // Without the modes nobody knows whose brightness this is. A refresh cut short by a click has not read them.
+        if (Modes.Any(m => session.Table.Offers(m) && !values.ContainsKey(m))) return;
         if (session.Memory.Interrupted || session.Table.IsLocked(values, ControlId.Brightness)) return;
         if (!Remember(session, values)) return;
         session.Save();

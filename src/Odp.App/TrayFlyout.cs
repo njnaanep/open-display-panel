@@ -147,7 +147,7 @@ sealed partial class TrayFlyout : Window
             if (table.Offers(id))
             {
                 var combo = new ComboControl(_panel.Name(id), "", () => PageParts.Choices(_panel, id), () => _panel.State[id].Value,
-                    () => _panel.Ready && _panel.LockOf(id) is null, v => id == ControlId.Input ? AskForInput(v) : _panel.ChangeAsync(id, v));
+                    () => _panel.Ready && _panel.LockOf(id) is null, v => id == ControlId.Input ? AskForInput(v) : _panel.ChangeAsync(id, v), id == ControlId.Game ? () => _panel.IsSwitching : null);
                 combo.Element.HorizontalAlignment = HorizontalAlignment.Stretch;
                 combo.Element.MinHeight = 40;
                 Add(id, combo, Ui.Text(_panel.Name(id)));
@@ -165,10 +165,13 @@ sealed partial class TrayFlyout : Window
     {
         AutomationProperties.SetAccessibilityView(label, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         var reason = Ui.Text("", "SecondaryText");
+        var ring = Ui.Ring();
+        if (label is TextBlock) label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { label, ring } };
         _rows.Children.Add(new StackPanel { Spacing = 2, Children = { label, control.Element, reason } });
         _refresh.Add(() =>
         {
             control.Refresh();
+            Ui.Spin(ring, _panel.SwitchingRow == id);
             string? text = _panel.Ready && _panel.Table is { } t && _panel.LockOf(id) is { } info ? Texts.LockReason(t, id, info, _panel.State[id].Value) : null;
             reason.Text = text ?? "";
             Ui.Show(reason, text is not null);
