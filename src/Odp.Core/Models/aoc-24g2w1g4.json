@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "displayName": "AOC 24G2",
+  "tested": "2026-12-28, one unit, DisplayPort, AMD RX 6700 XT",
+  "match": { "edidId": "AOC2402", "edidName": "24G2W1G4", "capabilityModel": "24G2" },
+  "controls": {
+    "brightness": { "code": "10", "kind": "range", "evidence": "Measured" },
+    "contrast":   { "code": "12", "kind": "range", "evidence": "Measured" },
+    "sharpness":  { "code": "87", "kind": "range", "evidence": "Measured", "advertised": false },
+    "preset": { "code": "14", "kind": "list", "evidence": "Measured", "values": [
+      { "value": "05", "name": "Warm" }, { "value": "06", "name": "Normal" }, { "value": "08", "name": "Cool" },
+      { "value": "01", "name": "sRGB" }, { "value": "0B", "name": "Custom", "menuName": "User" } ] },
+    "r":  { "code": "16", "kind": "range", "evidence": "Measured" },
+    "g":  { "code": "18", "kind": "range", "evidence": "Measured" },
+    "b":  { "code": "1A", "kind": "range", "evidence": "Measured" },
+    "br": { "code": "6C", "kind": "range", "evidence": "Measured", "advertised": false },
+    "bg": { "code": "6E", "kind": "range", "evidence": "Measured", "advertised": false },
+    "bb": { "code": "70", "kind": "range", "evidence": "Measured", "advertised": false },
+    "game": { "code": "DC", "kind": "list", "evidence": "Measured", "values": [
+      { "value": "00", "name": "Off" }, { "value": "0B", "name": "FPS" }, { "value": "0C", "name": "RTS" },
+      { "value": "0D", "name": "Racing" }, { "value": "0E", "name": "Gamer 1" },
+      { "value": "0F", "name": "Gamer 2" }, { "value": "10", "name": "Gamer 3" } ] },
+    "volume": { "code": "62", "kind": "range", "evidence": "Measured", "advertised": false },
+    "input": { "code": "60", "kind": "list", "evidence": "Untested", "values": [
+      { "value": "0F", "name": "DisplayPort", "menuName": "DP" }, { "value": "11", "name": "HDMI 1", "menuName": "HDMI1" },
+      { "value": "12", "name": "HDMI 2", "menuName": "HDMI2" }, { "value": "01", "name": "VGA", "menuName": "D-SUB" } ] },
+    "reset": { "code": "04", "kind": "command", "evidence": "Untested", "writeValue": "01" }
+  },
+  "locks": [
+    { "when": { "control": "game", "values": ["0B"] }, "controls": ["brightness"], "fixedBrightness": 100,
+      "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Measured", "fixedBrightnessEvidence": "Measured" },
+    { "when": { "control": "game", "values": ["0C", "0D"] }, "controls": ["brightness"], "fixedBrightness": 100,
+      "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Reported", "fixedBrightnessEvidence": "Untested" },
+    { "when": { "control": "game", "values": ["0B", "0C", "0D"] }, "controls": ["contrast", "preset", "r", "g", "b"],
+      "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Reported" },
+    { "when": { "control": "game", "values": ["0E", "0F", "10"] }, "controls": ["preset", "r", "g", "b"],
+      "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Reported" },
+    { "when": { "control": "preset", "values": ["01"] }, "controls": ["brightness"], "fixedBrightness": 90,
+      "wayOut": { "control": "preset", "values": ["05"] }, "evidence": "Measured", "fixedBrightnessEvidence": "Measured" },
+    { "when": { "control": "preset", "values": ["01"] }, "controls": ["r", "g", "b"],
+      "wayOut": { "control": "preset", "values": ["05"] }, "evidence": "Reported" }
+  ],
+  "sideEffects": [
+    { "writing": ["preset"], "to": ["06", "08"], "changes": "brightness", "putBack": true, "evidence": "Measured" },
+    { "writing": ["preset"], "to": ["0B"], "changes": "brightness", "putBack": true, "evidence": "Untested" },
+    { "writing": ["game"], "to": ["0E"], "changes": "brightness", "putBack": true, "evidence": "Measured" },
+    { "writing": ["game"], "to": ["0F", "10"], "changes": "brightness", "putBack": true, "evidence": "Untested" },
+    { "writing": ["r", "g", "b"], "changes": "preset", "becomes": "0B", "evidence": "Measured" }
+  ],
+  "sampleProfiles": [
+    { "name": "Day", "values": { "game": 0, "preset": 6, "brightness": 60, "contrast": 50 } },
+    { "name": "Night reading", "values": { "game": 0, "preset": 5, "brightness": 0, "contrast": 45 } },
+    { "name": "Fast games", "values": { "game": 14, "brightness": 40 } }
+  ],
+  "buttons": {
+    "where": "Buttons under the bottom right edge of the screen, seen from the front.",
+    "evidence": "Documented",
+    "order": [ { "id": "source", "label": "Source" }, { "id": "left", "label": "Game <" },
+      { "id": "right", "label": "Dial >" }, { "id": "menu", "label": "Menu" }, { "id": "power", "label": "Power" } ],
+    "menuPath": [
+      { "press": ["menu"], "text": "Press **Menu**." },
+      { "press": ["right"], "text": "Press **>** until **{menu}** is highlighted." },
+      { "press": ["menu"], "text": "Press **Menu** to open it." },
+      { "press": ["right"], "text": "Press **>** until **{item}** is highlighted." },
+      { "press": ["menu"], "text": "Press **Menu** to select it." },
+      { "press": ["left", "right"], "text": "{change}" },
+      { "press": ["source"], "text": "Press **Source** until the menu closes." }
+    ],
+    "guides": {
+      "overdrive": { "menu": "Game Setting", "item": "Overdrive", "change": "Press **<** or **>** to choose. One 24G2U review prefers Strong at 100 to 144 Hz." },
+      "mbr":     { "menu": "Game Setting", "item": "MBR", "change": "Press **<** or **>** to choose 0 to 20. 0 is off." },
+      "shadow":  { "menu": "Game Setting", "item": "Shadow Control", "change": "Press **<** or **>**. 50 is the standard setting." },
+      "frame":   { "menu": "Game Setting", "item": "Frame Counter", "change": "Press **<** or **>** to choose a corner, or Off." },
+      "blue":    { "menu": "Game Setting", "item": "LowBlue Mode", "change": "Press **<** or **>** to choose Off, Multimedia, Internet, Office or Reading." },
+      "osdsync": { "menu": "Game Setting", "item": "FreeSync or Adaptive-Sync", "change": "Press **<** or **>** to choose On." },
+      "gamma":   { "menu": "Luminance", "item": "Gamma", "change": "Press **<** or **>** to choose Gamma1, Gamma2 or Gamma3." },
+      "ddc":     { "menu": "Extra", "item": "DDC/CI", "change": "Press **<** or **>** to choose Yes." },
+      "cross": { "steps": [
+        { "press": ["right"], "text": "With the menu closed, press **Dial Point**." },
+        { "press": ["left", "right"], "text": "Press **<** or **>** to turn it on or off." } ] }
+    }
+  }
+}
