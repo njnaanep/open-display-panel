@@ -128,6 +128,25 @@ public sealed class SilenceTests
         Assert.HasCount(4, b.Monitor.Writes);
     }
 
+    [TestMethod] // Found on the real display: asking again every 2 seconds made the screen go black repeatedly
+    public async Task TheInputIsAskedToReturnOnlyOnce()
+    {
+        await using var b = await Bench.StartAsync(new() { SilentReadsAfterInput = 11 });
+        Assert.AreEqual(InputReturn.Returned, await b.Service.SwitchInputAsync(0x11, TimeSpan.FromSeconds(15)));
+        CollectionAssert.AreEqual(new (byte, int)[] { (0x60, 0x11), (0x60, 0x0F) }, b.Monitor.Writes);
+        Assert.AreEqual(ConnectionState.Ready, b.Service.State.Connection);
+    }
+
+    [TestMethod]
+    public async Task NothingIsSentWhenTheInputIsAlreadyBack()
+    {
+        await using var b = await Bench.StartAsync();
+        int calls = 0;
+        b.Monitor.OnCall = () => { if (++calls == 4) b.Monitor.Buttons(0x60, 0x0F); }; // first call after the wait
+        Assert.AreEqual(InputReturn.Returned, await b.Service.SwitchInputAsync(0x11, TimeSpan.FromSeconds(15)));
+        CollectionAssert.AreEqual(new (byte, int)[] { (0x60, 0x11) }, b.Monitor.Writes);
+    }
+
     [TestMethod]
     public async Task InputReturnGivesUpHonestly()
     {

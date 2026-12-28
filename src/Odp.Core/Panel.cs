@@ -379,7 +379,7 @@ public sealed class Panel : IAsyncDisposable
     {
         Modes.GoBackNow();
         _returnNow?.Cancel();
-        if (_inputTask is { IsCompleted: false } task) await Task.WhenAny(task, Task.Delay(Timing.InputReturnStep * Timing.InputReturnTries));
+        if (_inputTask is { IsCompleted: false } task) await Task.WhenAny(task, Task.Delay(Timing.InputReturnStep * Timing.InputReturnReads));
         await Monitor.DisposeAsync();
         _settings.Dispose();
         _profiles.Dispose();

@@ -500,21 +500,26 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
             IMonitorTransport? opened = null;
             try
             {
-                for (int i = 0; i < Timing.InputReturnTries; i++)
+                if (IsBack()) return InputReturn.Returned; // by itself, or with the monitor's buttons
+                for (int i = 0; i < Timing.InputReturnWrites; i++)
                 {
-                    if (i > 0) session.Queue.Sleep(Timing.InputReturnStep);
                     if (link.Write(code, old) != VcpStatus.Ok && session.Reopen?.Invoke() is { } again)
                     {
                         opened?.Dispose();
                         link = opened = again;
                         link.Write(code, old);
                     }
-                    var reply = link.Read(code);
-                    if (reply.Status == VcpStatus.Ok && (reply.Current & 0xFF) == old) return InputReturn.Returned;
+                    for (int j = 0; j < Timing.InputReturnReads; j++)
+                    {
+                        session.Queue.Sleep(Timing.InputReturnStep);
+                        if (IsBack()) return InputReturn.Returned;
+                    }
                 }
             }
             finally { opened?.Dispose(); }
             return InputReturn.NoAnswer;
+
+            bool IsBack() => link.Read(code) is { Status: VcpStatus.Ok } reply && (reply.Current & 0xFF) == old;
         });
         if (result.Outcome != JobOutcome.Done || result.Value == InputReturn.NoAnswer)
         {

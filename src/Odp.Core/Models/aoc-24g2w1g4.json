@@ -21,7 +21,7 @@
       { "value": "0D", "name": "Racing" }, { "value": "0E", "name": "Gamer 1" },
       { "value": "0F", "name": "Gamer 2" }, { "value": "10", "name": "Gamer 3" } ] },
     "volume": { "code": "62", "kind": "range", "evidence": "Measured", "advertised": false },
-    "input": { "code": "60", "kind": "list", "evidence": "Untested", "values": [
+    "input": { "code": "60", "kind": "list", "evidence": "Measured", "values": [
       { "value": "0F", "name": "DisplayPort", "menuName": "DP" }, { "value": "11", "name": "HDMI 1", "menuName": "HDMI1" },
       { "value": "12", "name": "HDMI 2", "menuName": "HDMI2" }, { "value": "01", "name": "VGA", "menuName": "D-SUB" } ] },
     "reset": { "code": "04", "kind": "command", "evidence": "Untested", "writeValue": "01" }

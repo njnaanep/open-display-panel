@@ -30,6 +30,9 @@ public sealed class FakeMonitor : IMonitorTransport
     /// <summary>The monitor goes silent before this call, counted from now.</summary>
     public int? DieAfterCalls { set { lock (_gate) { _calls = 0; _dieAt = value; } } }
     int? _dieAt;
+    /// <summary>Measured: silent while another input is shown, and for this many reads after it was told to come back. Assumed: each new request starts over.</summary>
+    public int? SilentReadsAfterInput { get; init; }
+    int _silentReads;
     public bool LoseEveryFifthWrite { get; set; }
     int _writeCount;
     /// <summary>Runs before each call, for example to move a fake clock or to wait.</summary>
@@ -72,6 +75,7 @@ public sealed class FakeMonitor : IMonitorTransport
         if (Silent()) return new(VcpStatus.Failed, 0, 0, unchecked((int)0xC0262582));
         lock (_gate)
         {
+            if (SilentReadsAfterInput is not null && (Value(0x60) != 0x0F || _silentReads-- > 0)) return new(VcpStatus.Failed, 0, 0, unchecked((int)0xC0262589));
             int value = Value(code);
             if (value < 0 || Unreadable.Contains(code)) return new(VcpStatus.Failed, 0, 0, unchecked((int)0xC0262589));
             return new(VcpStatus.Ok, value, code is 0x14 or 0xDC or 0x60 ? 0xFFFF : 100, 0);
@@ -86,6 +90,7 @@ public sealed class FakeMonitor : IMonitorTransport
         lock (_gate)
         {
             Writes.Add((code, value));
+            if (code == 0x60) _silentReads = SilentReadsAfterInput ?? 0;
             bool held = _preset == Srgb || Holds(_game);
             bool isFixed = code switch
             {

@@ -21,8 +21,10 @@ public static class Timing
     public static readonly TimeSpan LockCheckFresh = Ms(2000);
     public static readonly TimeSpan DisplayChangeQuiet = Ms(500);
     public static readonly TimeSpan[] ResumeTries = [Ms(1000), Ms(2000), Ms(4000), Ms(8000), Ms(15000)];
-    public const int InputReturnTries = 5;
-    public static readonly TimeSpan InputReturnStep = Ms(2000);
+    // Measured: the AOC is silent for about 11 seconds while it changes back. Asking five times in that time went with repeated black screens.
+    public const int InputReturnWrites = 2;
+    public const int InputReturnReads = 15;
+    public static readonly TimeSpan InputReturnStep = Ms(1000);
     public static readonly TimeSpan AfterReset = Ms(3000);
     public const int ResetReads = 5;
     public static readonly TimeSpan ResetReadStep = Ms(1000);
