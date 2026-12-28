@@ -37,7 +37,6 @@ public sealed partial class MainWindow : Window, IPageHost
     string? _table;
     bool _placed, _narrow, _open, _wasSilent;
 
-    /// <summary>The close button was used.</summary>
     public event Action? CloseRequested;
 
     public MainWindow(Core.Panel panel, StartupEntry startup)
@@ -103,7 +102,6 @@ public sealed partial class MainWindow : Window, IPageHost
 
     // ---- Window ----
 
-    /// <summary>Shows the window. With an input, it also asks whether to switch to it.</summary>
     internal async void Open(int? input = null)
     {
         if (!_placed) Place();

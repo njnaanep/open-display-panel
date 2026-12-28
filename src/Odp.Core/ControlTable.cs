@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace Odp.Core;
 
-/// <summary>Which monitor controls one display offers, their codes and names, and which are fixed right now.</summary>
 public sealed class ControlTable
 {
     static readonly (ControlId Id, byte Code)[] Known =
@@ -55,7 +54,6 @@ public sealed class ControlTable
     public IReadOnlyList<ValueName> Values(ControlId id) => _controls.TryGetValue(id, out var s) ? s.Values ?? [] : [];
     public string? Name(ControlId id, int value) => Values(id).FirstOrDefault(v => v.Value == value)?.Name;
 
-    /// <summary>True if the value may be sent at all.</summary>
     public bool Accepts(ControlId id, int value, int? maximum) => _controls.TryGetValue(id, out var spec) && spec.Kind switch
     {
         "range" => value >= 0 && value <= (maximum is > 0 ? maximum : 100),

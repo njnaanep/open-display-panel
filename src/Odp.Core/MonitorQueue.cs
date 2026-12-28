@@ -4,9 +4,8 @@ public enum JobOutcome { Done, Superseded, TimedOut, Closed }
 public readonly record struct JobResult<T>(JobOutcome Outcome, T? Value);
 
 /// <summary>
-/// Runs all work for one monitor in order, on one background thread.
-/// The Windows monitor functions have no timeout, so a timer watches each call. A call that hangs is left alone:
-/// its job and all waiting jobs end as <see cref="JobOutcome.TimedOut"/>, and no second thread is started.
+/// Runs all work for one monitor in order, on one thread. The Windows monitor functions have no timeout, so a timer
+/// watches each call. If one hangs, all jobs end as <see cref="JobOutcome.TimedOut"/> and no second thread is started.
 /// </summary>
 public sealed class MonitorQueue : IAsyncDisposable
 {
@@ -17,7 +16,6 @@ public sealed class MonitorQueue : IAsyncDisposable
         public string? ReplaceKey { get; } = replaceKey;
     }
 
-    /// <summary>Thrown inside a job when its result no longer matters.</summary>
     internal sealed class AbandonedException : Exception;
 
     readonly Lock _gate = new();
@@ -34,7 +32,6 @@ public sealed class MonitorQueue : IAsyncDisposable
     long _lastCall;
     TimeSpan _pause;
 
-    /// <param name="sleep">How the worker waits. Tests pass one that moves a fake clock.</param>
     public MonitorQueue(IMonitorTransport transport, TimeProvider clock, Action<TimeSpan>? sleep = null)
     {
         _transport = transport;
@@ -48,10 +45,9 @@ public sealed class MonitorQueue : IAsyncDisposable
 
     /// <summary>True when a call hangs. False when that call has returned; the queue is closed then and must be replaced.</summary>
     public event Action<bool>? StalledChanged;
-    /// <summary>True when a job has had no answer for one second.</summary>
     public event Action<bool>? SlowChanged;
 
-    /// <summary>Other work is waiting. Long background reads stop early then.</summary>
+    /// <summary>Long background reads stop early when other work is waiting.</summary>
     internal bool HasWaiting { get { lock (_gate) return _waiting.Count > 0; } }
 
     /// <param name="replaceKey">A waiting job with the same key is replaced, but only if it is the last one waiting.</param>
@@ -175,7 +171,6 @@ public sealed class MonitorQueue : IAsyncDisposable
         if (!stalled) await _ended.Task.ConfigureAwait(false);
     }
 
-    /// <summary>Adds the pause between calls, the stall timer and logging to the real transport.</summary>
     sealed class Watched(MonitorQueue queue) : IMonitorTransport
     {
         public VcpReply Read(byte code) => Call(Timing.NativeCallLimit, Timing.AfterRead, () => queue._transport.Read(code),

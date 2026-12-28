@@ -3,9 +3,7 @@ using Odp.Core.Windows;
 
 namespace Odp.Core.Tests;
 
-/// <summary>
-/// Runs against the real monitor, only if ODP_HARDWARE=1 is set. These tests read and never write.
-/// </summary>
+/// <summary>Runs against the real monitor, only if ODP_HARDWARE=1 is set. These tests read and never write.</summary>
 [TestClass, TestCategory("Hardware"), DoNotParallelize]
 public sealed class HardwareTests(TestContext context)
 {
@@ -15,7 +13,7 @@ public sealed class HardwareTests(TestContext context)
         if (Environment.GetEnvironmentVariable("ODP_HARDWARE") != "1") Assert.Inconclusive("Set ODP_HARDWARE=1 to run.");
     }
 
-    [TestMethod] // R-18.1, R-18.2
+    [TestMethod]
     public async Task FindsTheDisplayAndIgnoresVirtualOnes()
     {
         var all = await DisplayFinder.FindAllAsync();

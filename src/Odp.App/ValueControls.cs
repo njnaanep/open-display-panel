@@ -9,14 +9,12 @@ using Windows.Globalization.NumberFormatting;
 
 namespace Odp.App;
 
-/// <summary>A control that shows one value and is refreshed whenever the panel changes.</summary>
 interface IValueControl
 {
     FrameworkElement Element { get; }
     void Refresh();
 }
 
-/// <summary>A slider with a number. Used in the window (with a number box) and in the flyout (with plain text).</summary>
 sealed class LevelControl : IValueControl
 {
     static readonly TimeSpan KeyQuiet = TimeSpan.FromMilliseconds(250);

@@ -1,9 +1,6 @@
 namespace Odp.Core;
 
-/// <summary>
-/// Keeps the settings service connected to the right display: at startup, after sleep, after display changes,
-/// and when the user presses "Check again". Reads only. Used from one thread.
-/// </summary>
+/// <summary>Keeps the settings service connected to the right display. Reads only. Used from one thread.</summary>
 public sealed class DisplayConnection(SettingsService service, JsonFile<Dictionary<string, DisplayMemory>> memories,
     Func<Task<IReadOnlyList<DisplayMatch>>> find, Func<DisplayMatch, IMonitorTransport> open, Func<TimeSpan, CancellationToken, Task>? delay = null)
 {
@@ -31,10 +28,9 @@ public sealed class DisplayConnection(SettingsService service, JsonFile<Dictiona
         return _run.Token;
     }
 
-    /// <summary>One try, now.</summary>
     public Task<bool> ConnectAsync() => ConnectAsync(Begin());
 
-    /// <summary>After sleep the monitor needs time. Tries for about 30 seconds before calling it not responding.</summary>
+    /// <summary>After sleep the monitor needs time, so this tries for about 30 seconds.</summary>
     public async Task ResumeAsync()
     {
         if (Paused) return;
@@ -43,7 +39,7 @@ public sealed class DisplayConnection(SettingsService service, JsonFile<Dictiona
         await RetryAsync(stop);
     }
 
-    /// <summary>Windows reported a display change. Waits until the reports stop, then matches again before any write.</summary>
+    /// <summary>Waits until Windows' reports stop, then matches again before any write.</summary>
     public async Task DisplaysChangedAsync()
     {
         if (Paused) return;

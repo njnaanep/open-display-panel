@@ -6,7 +6,7 @@ using Windows.Win32.Graphics.Gdi;
 
 namespace Odp.Core.Windows;
 
-/// <summary>Talks to one monitor through the Windows monitor functions (DDC/CI). Opens on the first call, on the worker thread.</summary>
+/// <summary>Opens on the first call, on the worker thread.</summary>
 public sealed unsafe class DdcTransport(string gdiName) : IMonitorTransport
 {
     /// <summary>

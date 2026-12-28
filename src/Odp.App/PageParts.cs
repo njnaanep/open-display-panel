@@ -8,7 +8,6 @@ using Page = Odp.Core.Page;
 
 namespace Odp.App;
 
-/// <summary>What a page needs from the window.</summary>
 interface IPageHost
 {
     void AskInput(int value, FrameworkElement from);
@@ -17,7 +16,6 @@ interface IPageHost
     void FocusPage();
 }
 
-/// <summary>One page: title, lead, undo and rows. Rows are built once and refreshed when something changes.</summary>
 sealed partial class PageView : UserControl
 {
     readonly Core.Panel _panel;
@@ -29,11 +27,8 @@ sealed partial class PageView : UserControl
     readonly HashSet<UIElement> _headings = [];
 
     public List<SettingRow> Rows { get; } = [];
-    /// <summary>Extra work on each refresh.</summary>
     public List<Action> Refreshers { get; } = [];
-    /// <summary>Opens a closed group that contains the row.</summary>
     public Dictionary<string, Action> Openers { get; } = [];
-    /// <summary>Holds messages that belong to no single row.</summary>
     public StackPanel Notices { get; } = new() { Spacing = 4 };
     public StackPanel Body => _rows;
 
@@ -103,7 +98,6 @@ sealed partial class PageView : UserControl
     }
 }
 
-/// <summary>Builds rows. Texts are the approved wording.</summary>
 sealed class PageParts(Core.Panel panel, IPageHost host)
 {
     const string MonitorOwner = "Monitor", WindowsOwner = "Windows", GpuOwner = "GPU", ButtonsOwner = "Monitor buttons only";
@@ -122,7 +116,6 @@ sealed class PageParts(Core.Panel panel, IPageHost host)
         return list;
     }
 
-    /// <summary>Changes when other controls have to be shown, for example for another monitor.</summary>
     public static string? TableKey(Core.Panel panel) => panel.Table is not { } t ? null
         : $"{t.Model?.DisplayName}|{string.Join(",", t.Readable.Order())}|{panel.Display.Current?.Identity.DevicePath}";
 

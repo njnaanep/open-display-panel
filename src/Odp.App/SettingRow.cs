@@ -5,7 +5,6 @@ using Odp.Core;
 
 namespace Odp.App;
 
-/// <summary>One setting as a card: icon, title, owner, description and control, with its messages directly below.</summary>
 sealed partial class SettingRow : UserControl
 {
     readonly Border _card = new() { Style = Ui.Style("CardStyle") };
@@ -20,9 +19,7 @@ sealed partial class SettingRow : UserControl
 
     public string Key { get; }
     public string Title { get; }
-    /// <summary>Runs when the panel changes.</summary>
     public Action? Refresh { get; set; }
-    /// <summary>More content below the messages, such as the button steps.</summary>
     public Border Extra { get; } = new() { Visibility = Visibility.Collapsed };
     public TextBlock Description { get; }
 
@@ -60,7 +57,6 @@ sealed partial class SettingRow : UserControl
         SetNarrow(false);
     }
 
-    /// <summary>Narrow windows put the control below the text.</summary>
     public void SetNarrow(bool narrow)
     {
         if (_side is null) return;
@@ -77,7 +73,6 @@ sealed partial class SettingRow : UserControl
     public void SetChanging(bool changing) => Ui.Spin(_ring, changing);
     public bool FocusControl() => Ui.FocusFirst(_header) || Ui.FocusFirst(_card);
 
-    /// <summary>The reason why the control cannot be used, with a way out if there is one.</summary>
     public void SetLock(string? reason, string? link = null, Func<Task>? leave = null)
     {
         if (_shownLock == (reason, link)) return;

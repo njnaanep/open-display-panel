@@ -4,7 +4,6 @@ using Windows.Foundation;
 
 namespace Odp.App;
 
-/// <summary>Places children in a row and continues below when they do not fit.</summary>
 public sealed partial class WrapPanel : Microsoft.UI.Xaml.Controls.Panel
 {
     public double Gap { get; set; } = 8;

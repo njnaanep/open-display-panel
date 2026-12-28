@@ -1,9 +1,7 @@
 namespace Odp.Core;
 
-// Given what the monitor reports now and what is wanted, name the next write.
-// It is called again after every read-back, so a side effect simply becomes the next step.
-// "written" holds the controls already written in this job. A gain is written once at most,
-// because another preset may report other gains.
+// Names the next write. Called again after every read-back, so a side effect simply becomes the next step.
+// A gain is written once at most, because another preset may report other gains.
 public static class ChangePlanner
 {
     public const int Custom = 0x0B;

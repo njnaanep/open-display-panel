@@ -6,12 +6,8 @@ namespace Odp.Core;
 public enum ModeEnd { Kept, KeptNotSaved, WentBack, TimedOut }
 public sealed record ModeTrial(string GdiName, ControlId Control, DisplayMode Old, DisplayMode New, long Started, TimeSpan Limit);
 
-/// <summary>
-/// Tries a display mode and returns to the old one unless the user keeps it. Owns the countdown,
-/// so closing the window does not stop it. Used from one thread.
-/// </summary>
+/// <summary>Returns to the old mode unless the user keeps the new one. Owns the countdown, so closing the window does not stop it.</summary>
 /// <param name="startGuard">Starts the process that restores the mode if this app dies. Returns null if it is not ready.</param>
-/// <param name="post">Runs an action on the caller's thread.</param>
 public sealed class ModeChangeService(IWindowsDisplay windows, TimeProvider clock, Func<string, TimeSpan, IDisposable?> startGuard, Action<Action> post)
 {
     IDisposable? _guard;
@@ -85,7 +81,6 @@ public sealed class ModeChangeService(IWindowsDisplay windows, TimeProvider cloc
     /// <summary>Undo of a kept mode. Without a countdown, because the old mode worked before.</summary>
     public Task<bool> ReturnToAsync(string gdiName, DisplayMode mode) => Task.Run(() => windows.Save(gdiName, mode) is ModeResult.Ok or ModeResult.NotSaved);
 
-    /// <summary>Goes back at once, on the calling thread. For the end of the app.</summary>
     public void GoBackNow()
     {
         if (Running is not { } trial) return;
@@ -103,8 +98,6 @@ public sealed class ModeChangeService(IWindowsDisplay windows, TimeProvider cloc
 
     void EndGuard() { _guard?.Dispose(); _guard = null; }
 
-    // ---- Picking modes ----
-
     public static IEnumerable<int> Rates(IEnumerable<DisplayMode> modes, DisplayMode now) =>
         modes.Where(m => m.Width == now.Width && m.Height == now.Height).Select(m => m.Hertz).Distinct().OrderDescending();
 
@@ -118,16 +111,14 @@ public sealed class ModeChangeService(IWindowsDisplay windows, TimeProvider cloc
         return rates.Count == 0 ? null : now with { Width = width, Height = height, Hertz = rates.Contains(now.Hertz) ? now.Hertz : rates.Max() };
     }
 
-    /// <summary>Width and height change places between landscape and portrait.</summary>
     public static DisplayMode WithOrientation(DisplayMode now, int orientation) => (now.Orientation ^ orientation) % 2 == 0
         ? now with { Orientation = orientation }
         : now with { Orientation = orientation, Width = now.Height, Height = now.Width };
 }
 
 /// <summary>
-/// The second process, started with <c>--guard</c>. It restores the saved display mode if the app closes its pipe
-/// without saying "done", which Windows also does when the app crashes, or if the time runs out.
-/// It can do nothing else.
+/// The second process, started with <c>--guard</c>. Restores the saved mode if its pipe closes without "done",
+/// as happens when the app crashes, or if the time runs out.
 /// </summary>
 public static partial class ModeGuard
 {
@@ -148,7 +139,6 @@ public static partial class ModeGuard
         return 1;
     }
 
-    /// <summary>Starts the guard and waits until it is ready. Disposing it says "done".</summary>
     public static IDisposable? Start(string executable, string gdiName, TimeSpan limit)
     {
         try

@@ -2,7 +2,6 @@ namespace Odp.Core;
 
 public enum Page { Picture, Gaming, Input, Layout, Profiles, Help, Settings }
 
-/// <param name="Target">The row to open: a control's name, or a name of its own such as "keepB".</param>
 public sealed record SearchEntry(string Title, string Words, Page Page, string Target);
 
 public static class SearchIndex
@@ -50,7 +49,6 @@ public static class SearchIndex
         new("Start with Windows", "startup autostart boot", Page.Settings, "startup"),
     ];
 
-    /// <param name="shown">False for rows this display does not have.</param>
     public static IReadOnlyList<SearchEntry> Find(string text, Func<SearchEntry, bool>? shown = null)
     {
         text = text.Trim();

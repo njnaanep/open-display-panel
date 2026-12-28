@@ -19,7 +19,7 @@ public sealed class SettingsTests
         Assert.IsEmpty(b.Monitor.Writes);
     }
 
-    [TestMethod] // R-05.1, R-05.3, R-06.1
+    [TestMethod]
     [DataRow(Preset, M.Normal, 90)]
     [DataRow(Preset, M.Cool, 90)]
     [DataRow(Preset, M.Custom, 90)]
@@ -37,7 +37,7 @@ public sealed class SettingsTests
         AssertHonest(b);
     }
 
-    [TestMethod] // R-05.5 to R-05.9
+    [TestMethod]
     [DataRow(Game, M.Fps, M.Off, 100)]
     [DataRow(Game, M.Rts, M.Off, 100)]
     [DataRow(Game, M.Racing, M.Off, 100)]
@@ -46,7 +46,7 @@ public sealed class SettingsTests
     {
         await using var b = await Bench.StartAsync();
         await b.Set(Brightness, 20);
-        b.Keep = false; // D3: held brightness always comes back
+        b.Keep = false; // held brightness always comes back
         int writes = b.Monitor.Writes.Count;
         var r = await b.Set(id, mode);
         Assert.AreEqual(1, b.Monitor.Writes.Count - writes);
@@ -60,7 +60,7 @@ public sealed class SettingsTests
         AssertHonest(b);
     }
 
-    [TestMethod] // R-05.10
+    [TestMethod]
     public async Task BrightnessComesBackAlsoWhenItWasLowered()
     {
         await using var b = await Bench.StartAsync();
@@ -71,7 +71,7 @@ public sealed class SettingsTests
         Assert.AreEqual(0, r.SideEffects.Single().Observed);
     }
 
-    [TestMethod] // R-05.11, R-08.1
+    [TestMethod]
     public async Task KeepOffLeavesTheJumpAndUndoRemovesIt()
     {
         await using var b = await Bench.StartAsync();
@@ -84,7 +84,7 @@ public sealed class SettingsTests
         Assert.IsNull(b.Undo.Next);
     }
 
-    [TestMethod] // R-05.12
+    [TestMethod]
     public async Task RememberedBrightnessSurvivesARestart()
     {
         var monitor = new M();
@@ -96,7 +96,7 @@ public sealed class SettingsTests
         Assert.AreEqual(0, b.Monitor.Get(0x10));
     }
 
-    [TestMethod] // R-05.13
+    [TestMethod]
     public async Task UnknownBrightnessIsNotInvented()
     {
         var monitor = new M();
@@ -109,7 +109,7 @@ public sealed class SettingsTests
         Assert.HasCount(1, b.Monitor.Writes);
     }
 
-    [TestMethod] // R-05.14
+    [TestMethod]
     public async Task ButtonsOnTheMonitorCauseNoWrites()
     {
         await using var b = await Bench.StartAsync();
@@ -120,7 +120,7 @@ public sealed class SettingsTests
         Assert.IsEmpty(b.Monitor.Writes);
     }
 
-    [TestMethod] // R-05.15
+    [TestMethod]
     public async Task FailedPutBackIsReported()
     {
         await using var b = await Bench.StartAsync();
@@ -132,7 +132,7 @@ public sealed class SettingsTests
         Assert.AreEqual(90, b.Shown(Brightness));
     }
 
-    [TestMethod] // R-02.3, R-03.2, R-08.6
+    [TestMethod]
     public async Task ColorLevelSwitchesToCustomAndUndoReturns()
     {
         await using var b = await Bench.StartAsync();
@@ -145,7 +145,7 @@ public sealed class SettingsTests
         Assert.IsNull(b.Service.State.CustomBase);
     }
 
-    [TestMethod] // R-07.1, D6
+    [TestMethod]
     public async Task LocksNameTheCauseAndAWayOutThatWorks()
     {
         await using var b = await Bench.StartAsync();
@@ -158,7 +158,7 @@ public sealed class SettingsTests
         AssertHonest(b);
     }
 
-    [TestMethod] // R-17.3, R-08.8
+    [TestMethod]
     [DataRow(Contrast, 0x12, 60)]
     [DataRow(Preset, 0x14, M.Normal)]
     [DataRow(Game, 0xDC, M.Fps)]
@@ -176,7 +176,7 @@ public sealed class SettingsTests
         Assert.HasCount(3, b.Monitor.Writes);
     }
 
-    [TestMethod] // R-17.4
+    [TestMethod]
     public async Task AdjustedValueIsShownAsRead()
     {
         await using var b = await Bench.StartAsync();
@@ -194,7 +194,7 @@ public sealed class SettingsTests
         for (int v = 1; v <= 30; v++) Assert.AreEqual(ChangeOutcome.Applied, (await b.Set(Contrast, v)).Outcome);
     }
 
-    [TestMethod] // R-01.6
+    [TestMethod]
     public async Task SameValueWritesNothing()
     {
         await using var b = await Bench.StartAsync();
@@ -218,7 +218,7 @@ public sealed class SettingsTests
         Assert.IsEmpty(b.Monitor.Writes);
     }
 
-    [TestMethod] // R-01.2, R-08.4
+    [TestMethod]
     public async Task DragEndsAtTheLastValueAndIsOneUndoStep()
     {
         await using var b = await Bench.StartAsync();
@@ -254,7 +254,7 @@ public sealed class SettingsTests
         AssertHonest(b);
     }
 
-    [TestMethod] // R-20.3, R-20.4
+    [TestMethod]
     public async Task ResetReadsEverythingAgain()
     {
         await using var b = await Bench.StartAsync();

@@ -2,10 +2,8 @@ namespace Odp.Core;
 
 public enum OutputKind { External, Internal, Virtual }
 
-/// <summary>What Windows reports about one active display, before any decision.</summary>
 /// <param name="Source">Displays that show the same picture share a source.</param>
 /// <param name="PhysicalMonitors">How many monitors answer behind this Windows display.</param>
-/// <param name="Native">The size at which the screen is sharpest.</param>
 /// <param name="Confirmed">A second Windows function described the same display.</param>
 public sealed record RawDisplay(string DevicePath, string EdidId, string? EdidName, string GdiName, string Source, OutputKind Output,
     string Connection, string GraphicsCard, bool IsMain, int PhysicalMonitors, bool Confirmed, (int Width, int Height)? Native = null, int? Year = null);

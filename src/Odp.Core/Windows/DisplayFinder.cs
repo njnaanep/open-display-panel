@@ -8,7 +8,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Odp.Core.Windows;
 
-/// <summary>Collects what Windows knows about the active displays. Sends nothing to a monitor.</summary>
+/// <summary>Sends nothing to a monitor.</summary>
 public static class DisplayFinder
 {
     public static bool IsRemoteSession => PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_REMOTESESSION) != 0;
@@ -20,7 +20,6 @@ public static class DisplayFinder
         return DisplayMatcher.Classify(raw, IsRemoteSession);
     }
 
-    /// <summary>Asks a second, independent Windows function about the same device path.</summary>
     static async Task<RawDisplay> ConfirmAsync(RawDisplay display)
     {
         try
@@ -114,7 +113,6 @@ public static class DisplayFinder
         return "";
     }
 
-    /// <summary>Windows' text and app size for one display, in percent.</summary>
     public static int? Scale(string gdiName) =>
         PInvoke.GetDpiForMonitor(DdcTransport.FindMonitor(gdiName), MONITOR_DPI_TYPE.MDT_EFFECTIVE_DPI, out var dpi, out _).Succeeded
             ? (int)Math.Round(dpi * 100 / 96.0) : null;

@@ -2,10 +2,7 @@ using System.Globalization;
 
 namespace Odp.Core;
 
-/// <summary>
-/// Plain text log, one file per day, kept for 7 days. Callers pass codes and numbers only.
-/// Never log serial numbers, names, paths, profile names or exception messages, which can contain paths.
-/// </summary>
+/// <summary>Codes and numbers only. Never log serial numbers, names, paths, profile names or exception messages, which can contain paths.</summary>
 public static class Log
 {
     const long MaxBytes = 1_000_000;
@@ -13,7 +10,7 @@ public static class Log
     static readonly Lock Gate = new();
     static string? _folder;
 
-    /// <summary>Starts writing. Without this call nothing is logged, as in tests.</summary>
+    /// <summary>Without this call nothing is logged, as in tests.</summary>
     public static void Start(string folder)
     {
         try
@@ -46,7 +43,6 @@ public static class Log
         }
     }
 
-    /// <summary>Logs where an error happened, without its message.</summary>
     public static void Error(string where, Exception e)
     {
         var methods = new System.Diagnostics.StackTrace(e, false).GetFrames().Take(12)

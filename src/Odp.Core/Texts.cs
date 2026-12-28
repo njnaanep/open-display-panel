@@ -2,10 +2,8 @@ namespace Odp.Core;
 
 public enum NoteAction { Undo, TryAgain, ReturnToBase }
 
-/// <summary>A message beside the control that caused it.</summary>
 public sealed record Note(ControlId? Row, bool Warning, string Text, params NoteAction[] Actions);
 
-/// <summary>The words the app uses for settings and what happened to them. Numbers always come from the monitor.</summary>
 public static class Texts
 {
     public const string Waiting = "Waiting for the monitor…";
@@ -49,8 +47,6 @@ public static class Texts
 
     public static bool IsGain(ControlId id) => id is ControlId.R or ControlId.G or ControlId.B;
 
-    // ---- Fixed controls ----
-
     public static string LockReason(ControlTable table, ControlId id, LockInfo info, int? shown)
     {
         string cause = Value(table, info.Cause, info.CauseValue);
@@ -65,9 +61,6 @@ public static class Texts
     public static string WayOut(ControlTable table, LockInfo info) =>
         info.WayOut == ControlId.Game ? "Turn off game mode" : $"Switch to {Value(table, info.WayOut, info.WayOutValue)}";
 
-    // ---- What a change did ----
-
-    /// <param name="own">The user's brightness before the change.</param>
     public static Note? ForChange(ControlTable table, ControlId row, ControlId id, int wanted, ChangeResult result, int? own, int? customBase)
     {
         string name = Name(table, id);
@@ -115,8 +108,6 @@ public static class Texts
 
     public static Note Interrupted(ControlId? row) =>
         new(row, true, "The monitor stopped responding during this change. Some settings may have changed.", NoteAction.Undo);
-
-    // ---- Profiles ----
 
     static readonly ControlId[] ProfileOrder = [ControlId.Game, ControlId.Preset, ControlId.Brightness, ControlId.Contrast, ControlId.R, ControlId.G, ControlId.B];
 

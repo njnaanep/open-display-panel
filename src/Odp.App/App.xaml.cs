@@ -5,7 +5,6 @@ using Odp.Core.Windows;
 
 namespace Odp.App;
 
-/// <summary>Puts the parts together: one panel, one window, one flyout, one tray icon.</summary>
 public partial class App : Application
 {
     readonly DispatcherQueue _queue;

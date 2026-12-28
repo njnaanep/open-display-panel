@@ -2,7 +2,6 @@ using Odp.Core;
 
 namespace Odp.Core.Tests;
 
-/// <summary>Windows display modes that exist only in memory.</summary>
 sealed class FakeWindows : IWindowsDisplay
 {
     public static readonly DisplayMode Best = new(1920, 1080, 144, 0);

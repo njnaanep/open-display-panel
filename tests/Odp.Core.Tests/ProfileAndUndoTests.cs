@@ -9,7 +9,7 @@ public sealed class ProfileAndUndoTests
     static readonly byte[] Codes = [0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0xDC, 0x87, 0x6C, 0x6E, 0x70, 0x62];
     static Dictionary<byte, int> Snap(Bench b) => Codes.ToDictionary(c => c, b.Monitor.Get);
 
-    [TestMethod] // R-16.4, R-16.6
+    [TestMethod]
     public async Task ProfileSetsModeThenBrightness()
     {
         await using var b = await Bench.StartAsync();
@@ -21,7 +21,7 @@ public sealed class ProfileAndUndoTests
         CollectionAssert.AreEquivalent(start, Snap(b));
     }
 
-    [TestMethod] // Review case b
+    [TestMethod]
     [DataRow(M.Warm)]
     [DataRow(M.Cool)]
     public async Task ProfileChangesContrastBetweenTwoFixedModes(int preset)
@@ -39,7 +39,7 @@ public sealed class ProfileAndUndoTests
         Assert.IsEmpty(b.Monitor.WritesToFixed);
     }
 
-    [TestMethod] // R-16.7
+    [TestMethod]
     public async Task MatchingProfileWritesNothing()
     {
         await using var b = await Bench.StartAsync();
@@ -47,7 +47,7 @@ public sealed class ProfileAndUndoTests
         Assert.IsEmpty(b.Monitor.Writes);
     }
 
-    [TestMethod] // R-16.8
+    [TestMethod]
     [DataRow(0x12)]
     [DataRow(0xDC)]
     [DataRow(0x14)]
@@ -64,7 +64,7 @@ public sealed class ProfileAndUndoTests
         Assert.IsNull(r.Record);
     }
 
-    [TestMethod] // R-16.8: what could not be put back is reported and can be undone later
+    [TestMethod] // What could not be put back is reported and can be undone later
     public async Task RejectedProfileReportsWhatIsDifferent()
     {
         await using var b = await Bench.StartAsync();
@@ -77,7 +77,7 @@ public sealed class ProfileAndUndoTests
         Assert.AreEqual(25, b.Monitor.Get(0x10));
     }
 
-    [TestMethod] // R-08.10
+    [TestMethod]
     public async Task FailedUndoStaysInTheHistory()
     {
         await using var b = await Bench.StartAsync();
@@ -90,7 +90,7 @@ public sealed class ProfileAndUndoTests
         Assert.AreEqual(50, b.Monitor.Get(0x12));
     }
 
-    [TestMethod] // R-08.3
+    [TestMethod]
     public void QuickStepsOnOneSliderAreOneEntry()
     {
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
@@ -109,7 +109,7 @@ public sealed class ProfileAndUndoTests
         Assert.AreEqual("mode 2", undo.Next!.What);
     }
 
-    [TestMethod] // R-08.2, R-16: the whole service against every unmeasured possibility
+    [TestMethod] // The whole service against every unmeasured possibility
     [DataRow(false, 90, 0)]
     [DataRow(false, 100, 90)]
     [DataRow(true, 90, 90)]

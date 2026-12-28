@@ -5,10 +5,7 @@ namespace Odp.Core;
 
 public enum LoadResult { Ok, Damaged, NewerFormat }
 
-/// <summary>
-/// One small settings file. Writes go to a temporary file that then replaces the old one in one step.
-/// A damaged file is kept under another name and never overwritten.
-/// </summary>
+/// <summary>Saves by replacing the whole file in one step. A damaged file is kept under another name, never overwritten.</summary>
 public sealed class JsonFile<T> : IDisposable where T : class, new()
 {
     const int Format = 1;
@@ -67,7 +64,6 @@ public sealed class JsonFile<T> : IDisposable where T : class, new()
         }
     }
 
-    /// <summary>Saves within a second. Many quick changes cause one write.</summary>
     public void SaveSoon()
     {
         lock (_gate)

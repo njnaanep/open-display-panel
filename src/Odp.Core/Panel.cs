@@ -1,15 +1,11 @@
 namespace Odp.Core;
 
-/// <summary>The outside world, handed in by the app or by a test.</summary>
 public sealed record PanelParts(string Folder, TimeProvider Clock, Action<Action> Post, IWindowsDisplay Windows,
     Func<Task<IReadOnlyList<DisplayMatch>>> Find, Func<DisplayMatch, IMonitorTransport> Open,
     Func<string, TimeSpan, IDisposable?> StartGuard, string AppVersion, string WindowsVersion,
     Action<TimeSpan>? Sleep = null, Func<TimeSpan, CancellationToken, Task>? Delay = null);
 
-/// <summary>
-/// Everything the window and the flyout share: one state, one history, one message. Because both use this object,
-/// they cannot disagree. All members are used from one thread; <see cref="PanelParts.Post"/> brings events back to it.
-/// </summary>
+/// <summary>The one state, history and message that window and flyout share. Used from one thread; <see cref="PanelParts.Post"/> brings events back to it.</summary>
 public sealed class Panel : IAsyncDisposable
 {
     readonly PanelParts _parts;
@@ -31,14 +27,9 @@ public sealed class Panel : IAsyncDisposable
     public AppSettings Settings => _settings.Value;
 
     public Note? Note { get; private set; }
-    /// <summary>
-    /// A color, game mode or profile change is running. That takes a second or two, so another one is refused until it is
-    /// done. Otherwise quick clicks pile up and the monitor is still working through them long after the last one.
-    /// </summary>
+    /// <summary>A color, game mode or profile change takes a second or two. Another one is refused meanwhile, or quick clicks would pile up.</summary>
     public bool IsSwitching { get; private set; }
-    /// <summary>The row where that change was started.</summary>
     public ControlId? SwitchingRow { get; private set; }
-    /// <summary>What the last "Try again" should repeat.</summary>
     Func<Task>? _tryAgain;
     public DisplayMode? Mode { get; private set; }
     public IReadOnlyList<DisplayMode> AllModes { get; private set; } = [];
@@ -50,9 +41,7 @@ public sealed class Panel : IAsyncDisposable
     public bool ProfilesDamaged => _profiles.Result != LoadResult.Ok;
     public bool CannotSave => _settings.CannotSave || _profiles.CannotSave || _memories.CannotSave;
 
-    /// <summary>Something visible changed. Draw again.</summary>
     public event Action? Changed;
-    /// <summary>A sentence for screen readers.</summary>
     public event Action<string>? Announced;
 
     public Panel(PanelParts parts)
@@ -101,7 +90,6 @@ public sealed class Panel : IAsyncDisposable
 
     public Task<bool> StartAsync() => Display.ConnectAsync();
 
-    /// <summary>"Check again" and "Check now".</summary>
     public async Task<bool> CheckAsync()
     {
         Display.Memory.ReadingCapabilities = false; // the user asked, so a text that failed once may be read again
@@ -124,7 +112,7 @@ public sealed class Panel : IAsyncDisposable
         Redraw();
     }
 
-    /// <summary>The window or flyout came to the front. The monitor's buttons or Windows may have changed something.</summary>
+    /// <summary>The monitor's buttons or Windows may have changed something while the app was in the background.</summary>
     public async Task ActivatedAsync()
     {
         if (Display.Paused || Modes.Running is not null || State.Connection is ConnectionState.Searching or ConnectionState.Waiting) return;
@@ -135,10 +123,7 @@ public sealed class Panel : IAsyncDisposable
         else await Display.ConnectAsync();
     }
 
-    /// <summary>
-    /// Windows reported a display change. A trial causes such messages itself. They are left alone until it ends,
-    /// because matching the display again would get in the way of the countdown.
-    /// </summary>
+    /// <summary>A trial causes display changes itself. Matching the display again would get in the way of its countdown.</summary>
     public Task DisplaysChangedAsync()
     {
         Log.Write("display change message");
@@ -183,7 +168,7 @@ public sealed class Panel : IAsyncDisposable
             string name = Name(id), old = ValueText(id, result.Before[id]);
             Undo.Add(new(name.ToLowerInvariant(), $"{name} is back to {old}.", table.IsList(id) ? null : id, true, () => RevertAsync(record)));
         }
-        if (change != _change) return; // a newer change has its own message
+        if (change != _change) return;
         var note = Texts.ForChange(table, row ?? id, id, value, result, own, State.CustomBase);
         _tryAgain = result.Failed == ControlId.Brightness && id != ControlId.Brightness && own is { } o
             ? () => ChangeAsync(ControlId.Brightness, o, row ?? id) : () => ChangeAsync(id, value, row);
@@ -194,7 +179,6 @@ public sealed class Panel : IAsyncDisposable
 
     public void Preview(ControlId id, int value) => Monitor.Preview(id, value);
 
-    /// <summary>The link in a fixed control's strip.</summary>
     public Task LeaveLockAsync(ControlId row) => LockOf(row) is { } info ? ChangeAsync(info.WayOut, info.WayOutValue, row) : Task.CompletedTask;
 
     public async Task RunAsync(NoteAction action)
@@ -374,7 +358,6 @@ public sealed class Panel : IAsyncDisposable
     public string Report() => DiagnosticsReport.Build(State, Table, Display.Memory.Capabilities, Display.Current,
         [.. Display.All.Where(d => d != Display.Current)], Mode, _parts.AppVersion, _parts.WindowsVersion);
 
-    /// <summary>End of the app. Goes back from an unconfirmed mode, finishes a timed input return, and saves.</summary>
     public async ValueTask DisposeAsync()
     {
         Modes.GoBackNow();

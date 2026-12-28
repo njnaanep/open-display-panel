@@ -4,7 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace Odp.Core;
 
-/// <summary>What is known about one monitor model. One JSON file per model, built into this library.</summary>
 public sealed record ModelProfile(int Format, ModelMatch Match, string DisplayName, string Tested,
     IReadOnlyDictionary<ControlId, ControlSpec> Controls, IReadOnlyList<LockRule> Locks,
     IReadOnlyList<SideEffectRule> SideEffects, ButtonSection Buttons,
@@ -57,7 +56,6 @@ public sealed record ButtonStep(IReadOnlyList<string> Press, string Text);
 public sealed record ButtonGuideSpec(string? Menu = null, string? Item = null, string? Change = null,
     IReadOnlyList<ButtonStep>? Steps = null)
 {
-    /// <summary>The steps to show: the guide's own, or the shared menu path filled in.</summary>
     public IReadOnlyList<ButtonStep> Resolve(ButtonSection section) => Steps ??
         [.. section.MenuPath.Select(s => s with
         {

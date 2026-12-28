@@ -2,9 +2,7 @@ using Odp.Core;
 
 namespace Odp.Core.Tests;
 
-/// <summary>
-/// Behaves like the measured AOC 24G2W1G4. Behavior that was not measured is a setting, so tests can try each possibility.
-/// </summary>
+/// <summary>Behaves like the measured AOC 24G2W1G4. What was not measured is a setting, so tests can try each possibility.</summary>
 public sealed class FakeMonitor : IMonitorTransport
 {
     public const int Warm = 5, Normal = 6, Cool = 8, Srgb = 1, Custom = 11;
@@ -30,7 +28,7 @@ public sealed class FakeMonitor : IMonitorTransport
     /// <summary>The monitor goes silent before this call, counted from now.</summary>
     public int? DieAfterCalls { set { lock (_gate) { _calls = 0; _dieAt = value; } } }
     int? _dieAt;
-    /// <summary>Silent while another input is shown, and for this many reads after a request to come back. Each new request starts over. Assumed, not measured.</summary>
+    /// <summary>Assumed: silent on another input and for this many reads after a request to come back. Each new request starts over.</summary>
     public int? SilentReadsAfterInput { get; init; }
     int _silentReads;
     public bool LoseEveryFifthWrite { get; set; }

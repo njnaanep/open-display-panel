@@ -1,6 +1,5 @@
 namespace Odp.Core;
 
-/// <summary>The user's profiles. Names are unique, ignoring case.</summary>
 public sealed class ProfileStore(JsonFile<List<Profile>> file)
 {
     public const int MaxName = 30;
@@ -12,7 +11,6 @@ public sealed class ProfileStore(JsonFile<List<Profile>> file)
 
     public bool Exists(string name) => file.Value.Any(p => string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase));
 
-    /// <summary>Removes entries a person could have broken by editing the file.</summary>
     public void DropInvalid() => file.Value.RemoveAll(p => p is null || string.IsNullOrWhiteSpace(p.Name) || p.Name.Length > MaxName
         || p.Values is null || p.Values.Count == 0 || p.Values.Any(v => !Allowed.Contains(v.Key) || v.Value is < 0 or > 0xFFFF));
 
@@ -24,7 +22,6 @@ public sealed class ProfileStore(JsonFile<List<Profile>> file)
 
     public void Add(Profile profile) => Insert(file.Value.Count, profile);
 
-    /// <summary>Returns where it was, so undo can put it back there.</summary>
     public int Remove(string name)
     {
         int index = file.Value.FindIndex(p => p.Name == name);

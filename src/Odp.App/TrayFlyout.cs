@@ -12,7 +12,6 @@ using Windows.Win32.Foundation;
 
 namespace Odp.App;
 
-/// <summary>Quick controls above the clock. Created hidden at startup and kept for the life of the app.</summary>
 sealed partial class TrayFlyout : Window
 {
     const double Wide = 360, Inset = 12, Edge = 24;
@@ -31,9 +30,7 @@ sealed partial class TrayFlyout : Window
     long _hidden;
 
     public nint Handle { get; }
-    /// <summary>Asks for the full window, with an input to switch to if one was chosen here.</summary>
     public event Action<int?>? OpenPanel;
-    /// <summary>Closed with Esc, so the focus belongs back on the tray icon.</summary>
     public event Action? Dismissed;
 
     public TrayFlyout(Core.Panel panel)
@@ -114,7 +111,7 @@ sealed partial class TrayFlyout : Window
         if (dismissed) Dismissed?.Invoke();
     }
 
-    /// <summary>Bottom right corner of the work area of the display with the pointer. AppWindow counts in physical pixels.</summary>
+    /// <summary>AppWindow counts in physical pixels.</summary>
     void Place()
     {
         if (!_visible) return;
@@ -126,8 +123,6 @@ sealed partial class TrayFlyout : Window
         int w = (int)Math.Ceiling(Wide * scale), h = (int)Math.Ceiling(Math.Min(height, work.Height / scale - Edge) * scale), inset = (int)(Inset * scale);
         AppWindow.MoveAndResize(new RectInt32(work.X + work.Width - w - inset, work.Y + work.Height - h - inset, w, h));
     }
-
-    // ---- Content ----
 
     void Build(ControlTable? table)
     {

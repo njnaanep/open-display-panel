@@ -1,6 +1,6 @@
 namespace Odp.Core;
 
-/// <summary>What the app remembers about one display between starts. Never holds serial numbers.</summary>
+/// <summary>Never holds serial numbers.</summary>
 public sealed class DisplayMemory
 {
     public string? Capabilities { get; set; }

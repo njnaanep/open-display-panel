@@ -1,6 +1,5 @@
 namespace Odp.Core;
 
-/// <summary>All waits and limits in one place.</summary>
 public static class Timing
 {
     static TimeSpan Ms(int ms) => TimeSpan.FromMilliseconds(ms);
@@ -17,12 +16,10 @@ public static class Timing
     public static readonly TimeSpan CapabilityLimit = Ms(15000);
     public static readonly TimeSpan WriteLimit = Ms(6000);
     public static readonly TimeSpan SlowAfter = Ms(1000);
-    /// <summary>How long a reading of game mode and color preset counts as fresh while a slider moves.</summary>
     public static readonly TimeSpan LockCheckFresh = Ms(2000);
     public static readonly TimeSpan DisplayChangeQuiet = Ms(500);
     public static readonly TimeSpan[] ResumeTries = [Ms(1000), Ms(2000), Ms(4000), Ms(8000), Ms(15000)];
-    // Measured on the AOC: with nothing on HDMI 1 it was back by itself within 15 seconds. Five requests, 2 seconds apart, went with
-    // 11 seconds of silence and black screens. So the app reads first, asks once, and then waits.
+    // The AOC leaves an empty HDMI input by itself within 15 seconds. Five requests, 2 seconds apart, went with black screens.
     public const int InputReturnWrites = 2;
     public const int InputReturnReads = 15;
     public static readonly TimeSpan InputReturnStep = Ms(1000);

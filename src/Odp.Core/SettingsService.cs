@@ -2,14 +2,8 @@ using System.Collections.Immutable;
 
 namespace Odp.Core;
 
-/// <summary>
-/// Owns the current monitor values and carries out changes, side effects and checks.
-/// After every write it reads again, and shows what it read, never what it asked for.
-/// </summary>
-/// <remarks>
-/// Public members are called from one thread (the UI). Work runs on the <see cref="MonitorQueue"/> worker.
-/// <see cref="StateChanged"/> is raised from either.
-/// </remarks>
+/// <summary>Carries out changes. Reads again after every write and shows what it read, never what it asked for.</summary>
+/// <remarks>Public members are called from one thread (the UI). <see cref="StateChanged"/> may come from the <see cref="MonitorQueue"/> worker.</remarks>
 public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightness, Action<TimeSpan>? sleep = null) : IAsyncDisposable
 {
     static readonly ControlId[] Gains = [ControlId.R, ControlId.G, ControlId.B];
@@ -23,7 +17,6 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
     Session? _session;
     ControlId? _running;
 
-    /// <summary>One connected monitor. Replaced as a whole when the display changes.</summary>
     sealed class Session(MonitorQueue queue, ControlTable table, DisplayMemory memory, Action save, Func<IMonitorTransport?>? reopen)
     {
         public MonitorQueue Queue { get; } = queue;
@@ -38,15 +31,13 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
         public long LocksRead { get; set; } = long.MinValue;
     }
 
-    /// <summary>Ends a job because the monitor gave no answer at all.</summary>
     sealed class SilentException : Exception;
 
     enum WriteEnd { Done, Adjusted, Rejected }
 
     public MonitorState State { get { lock (_gate) return _state; } }
-    /// <summary>What the display offers. Kept while it is silent, so its settings stay on screen.</summary>
     public ControlTable? Table { get; private set; }
-    /// <summary>The monitor answers, but some values are old or missing. Common right after a display change.</summary>
+    /// <summary>Some values are old or missing. Common right after a display change.</summary>
     public bool HasGaps => State is { Connection: ConnectionState.Ready } s && s.Readings.Values.Any(r => r.State != ReadingState.Live);
     public event Action<MonitorState>? StateChanged;
     /// <summary>The monitor call that hung has returned, or the handle is useless. Match the display again.</summary>
@@ -54,7 +45,6 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
 
     // ---- Connection ----
 
-    /// <summary>Starts work with one monitor. Reads values, writes nothing.</summary>
     /// <param name="keepValues">The same display again: keep showing the last known values while reading.</param>
     public async Task<bool> ConnectAsync(IMonitorTransport transport, ModelProfile? model, DisplayMemory memory, Action save,
         Func<IMonitorTransport?>? reopen = null, bool keepValues = false)
@@ -82,7 +72,6 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
         return await RefreshAsync(Daily) && await RefreshAsync(Rest);
     }
 
-    /// <summary>Drops waiting work. Values stay on screen as last known.</summary>
     public async Task DisconnectAsync(ConnectionState reason)
     {
         await CloseSessionAsync();
@@ -99,10 +88,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
 
     public async ValueTask DisposeAsync() => await CloseSessionAsync();
 
-    /// <summary>
-    /// Reads the capability text once per display. A marker is saved first, because a crash inside this Windows call
-    /// was reported. If the marker is found at startup, only a repeat by the user reads it again.
-    /// </summary>
+    /// <summary>A crash inside this Windows call was reported, so a marker is saved first. If it is found at startup, only the user can start the read again.</summary>
     public async Task<bool> ReadCapabilitiesAsync(bool repeat)
     {
         if (_session is not { } session) return false;
@@ -149,7 +135,6 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
         return false;
     }
 
-    /// <summary>A brightness that no mode holds is the user's own, whoever set it.</summary>
     static void Adopt(Session session, IReadOnlyDictionary<ControlId, int> values)
     {
         // Without the modes nobody knows whose brightness this is. A refresh cut short by a click has not read them.
@@ -198,7 +183,6 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
 
     static string PreviewKey(ControlId id) => "preview " + id;
 
-    /// <summary>Changes one setting, checks it, and puts the user's brightness back if a mode moved it.</summary>
     public Task<ChangeResult> ChangeAsync(ControlId id, int value)
     {
         if (_session is not { } session || !CanChange(session, id, value)) return Task.FromResult(Unavailable(id));
@@ -251,7 +235,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
         });
     }
 
-    /// <summary>Undo. Puts back what a change had moved. The result never holds a record.</summary>
+    /// <summary>Undo. The result never holds a record.</summary>
     public Task<ChangeResult> RevertAsync(ChangeRecord record)
     {
         if (_session is not { } session || State.Connection != ConnectionState.Ready) return Task.FromResult(Unavailable(null));
@@ -432,17 +416,13 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
 
     static IEnumerable<ControlId> Needed(Session session, IEnumerable<ControlId> ids) => Modes.Concat(ids).Where(session.Table.Offers);
 
-    /// <summary>During a drag or repeated key presses, game mode and preset were read a moment ago.</summary>
     Dictionary<ControlId, int> FreshLocks(Session session)
     {
         if (session.LocksRead == long.MinValue || clock.GetElapsedTime(session.LocksRead) > Timing.LockCheckFresh) return [];
         return Values(State).Where(v => v.Key is ControlId.Game or ControlId.Preset).ToDictionary();
     }
 
-    /// <summary>
-    /// Writes and reads back, up to three times. A successful return value proves nothing:
-    /// this monitor accepted a brightness write in sRGB and ignored it.
-    /// </summary>
+    /// <summary>A successful return value proves nothing: this monitor accepted a brightness write in sRGB and ignored it. So this reads back, up to three times.</summary>
     (WriteEnd End, int Read) Write(Session session, IMonitorTransport t, ControlId id, int value, int old)
     {
         byte code = (byte)(int)session.Table.Spec(id).Code;
@@ -469,10 +449,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
 
     // ---- Input and reset ----
 
-    /// <summary>
-    /// Switches the input once. With a return time it waits, then switches back, whether or not the monitor answers meanwhile.
-    /// Cancelling ends the wait early and still switches back.
-    /// </summary>
+    /// <summary>With a return time it switches back whether or not the monitor answers meanwhile. Cancelling ends the wait early and still switches back.</summary>
     public async Task<InputReturn> SwitchInputAsync(int input, TimeSpan? returnAfter, CancellationToken returnNow = default)
     {
         if (_session is not { } session || State.Connection != ConnectionState.Ready

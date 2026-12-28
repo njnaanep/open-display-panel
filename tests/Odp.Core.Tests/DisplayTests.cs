@@ -8,7 +8,7 @@ public sealed class DisplayTests
 {
     static DisplayMatch? Pick(params RawDisplay[] d) => DisplayMatcher.Choose(DisplayMatcher.Classify(d, false));
 
-    [TestMethod] // R-18.1, R-18.3, R-18.6
+    [TestMethod]
     public void PicksTheRealMainDisplay()
     {
         var other = PanelBench.Aoc with { DevicePath = "b", GdiName = @"\\.\DISPLAY2", Source = "2", EdidName = "24G2U", IsMain = false };
@@ -19,7 +19,7 @@ public sealed class DisplayTests
         Assert.IsNull(Pick());
     }
 
-    [TestMethod] // R-18.5
+    [TestMethod]
     public void RefusesWhenItCannotTell()
     {
         Assert.AreEqual(WriteAccess.Ambiguous, Pick(PanelBench.Aoc with { PhysicalMonitors = 2 })!.Access);
@@ -41,7 +41,7 @@ public sealed class DisplayTests
         await b.Settled(() => b.Panel.Mode is not null); // Windows settings still work
     }
 
-    [TestMethod] // R-18.7
+    [TestMethod]
     public async Task ReplacedDisplayIsMatchedAgainAndLosesHistory()
     {
         await using var b = await PanelBench.StartAsync();
@@ -56,7 +56,7 @@ public sealed class DisplayTests
         Assert.IsFalse(b.Panel.CanUse(b.Panel.Profiles.Profiles[0]));
     }
 
-    [TestMethod] // R-17.10
+    [TestMethod]
     public async Task WakesUpPatiently()
     {
         await using var b = await PanelBench.StartAsync();
@@ -75,7 +75,7 @@ public sealed class DisplayTests
         Assert.IsGreaterThan(28, b.Clock.GetElapsedTime(start).TotalSeconds);
     }
 
-    [TestMethod] // R-07.4, R-11.6, R-18.4
+    [TestMethod]
     public async Task UnknownModelGetsOnlyWhatItReports()
     {
         await using var b = await Bench.StartAsync(aoc: false);
@@ -112,7 +112,7 @@ public sealed class DisplayTests
     [TestMethod]
     public void EdidIdIsDecoded() => Assert.AreEqual("AOC2402", DisplayFinder.EdidId(0xE305, 0x2402));
 
-    [TestMethod] // 03, section 10
+    [TestMethod]
     public void ModelFilesFollowTheRules()
     {
         byte[] allowed = [0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x60, 0x62, 0x6C, 0x6E, 0x70, 0x87, 0xDC, 0x04];
@@ -140,7 +140,7 @@ public sealed class DisplayTests
         }
     }
 
-    [TestMethod] // R-14.1, R-14.5
+    [TestMethod]
     [DataRow("luminance", "Brightness")] [DataRow("6500k", "Preset")] [DataRow("rgb", "R")] [DataRow("black level", "Br")]
     [DataRow("gamma", "Gamma")] [DataRow("blue light", "Night Blue")] [DataRow("radeon", "Amdcolor")] [DataRow(" FPS ", "Game Frame")]
     [DataRow("hertz", "Refresh")] [DataRow("g-sync", "Freesync")] [DataRow("ghosting", "Overdrive")] [DataRow("mbr", "Mbr")]
@@ -161,7 +161,7 @@ public sealed class DisplayTests
         Assert.IsEmpty(SearchIndex.Find("  "));
     }
 
-    [TestMethod] // R-19.2 to R-19.4
+    [TestMethod]
     public async Task ReportHoldsFactsAndNothingPrivate()
     {
         await using var b = await PanelBench.StartAsync();
@@ -179,7 +179,7 @@ public sealed class DisplayTests
         StringAssert.Contains(b.Panel.Report(), "no reply");
     }
 
-    [TestMethod] // R-21.5 to R-21.7, in a registry key of its own
+    [TestMethod] // In a registry key of its own
     public void StartupSwitchShowsTheRealState()
     {
         string key = @"Software\OpenDisplayPanelTest-" + Guid.NewGuid().ToString("N");

@@ -6,7 +6,7 @@ namespace Odp.Core.Tests;
 [TestClass]
 public sealed class SilenceTests
 {
-    [TestMethod] // R-17.6, R-17.7
+    [TestMethod]
     public async Task NeverReadMeansNoValue()
     {
         await using var b = await Bench.StartAsync(new M { Dead = true });
@@ -15,7 +15,7 @@ public sealed class SilenceTests
         Assert.AreEqual(ReadingState.Unknown, b.Service.State[Contrast].State);
     }
 
-    [TestMethod] // R-17.8
+    [TestMethod]
     public async Task ValuesBecomeLastKnownAndReturn()
     {
         await using var b = await Bench.StartAsync();
@@ -28,7 +28,7 @@ public sealed class SilenceTests
         Assert.AreEqual(ReadingState.Live, b.Service.State[Contrast].State);
     }
 
-    [TestMethod] // 03, 5.8
+    [TestMethod]
     public async Task OneSilentControlDoesNotStopTheRest()
     {
         await using var b = await Bench.StartAsync();
@@ -39,7 +39,7 @@ public sealed class SilenceTests
         Assert.AreEqual(ChangeOutcome.Applied, (await b.Set(Contrast, 60)).Outcome);
     }
 
-    /// <summary>R-16.12, D15: silence before every single call of a profile, a change and an undo.</summary>
+    /// <summary>Silence before every single call of a profile, a change and an undo.</summary>
     [TestMethod]
     public async Task SilenceAtEveryStepLosesNothing()
     {
@@ -76,7 +76,7 @@ public sealed class SilenceTests
         Assert.IsGreaterThan(20, partial);
     }
 
-    [TestMethod] // R-17.5
+    [TestMethod]
     public async Task HangingCallEndsTheWaitAndBlocksNothing()
     {
         await using var b = await Bench.StartAsync();
@@ -98,7 +98,7 @@ public sealed class SilenceTests
         Assert.AreEqual(50, b.Monitor.Get(0x12));
     }
 
-    [TestMethod] // R-17.1, R-17.2
+    [TestMethod]
     public async Task SlowMonitorShowsWaitingOnlyAfterOneSecond()
     {
         await using var b = await Bench.StartAsync();
@@ -112,7 +112,7 @@ public sealed class SilenceTests
         Assert.IsNull(b.Service.State.Slow);
     }
 
-    [TestMethod] // R-10.3 to R-10.6
+    [TestMethod]
     public async Task InputReturnsAfterTheWait()
     {
         await using var b = await Bench.StartAsync();

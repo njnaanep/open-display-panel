@@ -9,7 +9,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Odp.App;
 
-/// <summary>Small helpers for building the interface in code.</summary>
 static class Ui
 {
     public static Style Style(string key) => (Style)Application.Current.Resources[key];
@@ -55,9 +54,7 @@ static class Ui
         return link;
     }
 
-    /// <summary>
-    /// Takes no clicks for a moment. Not IsEnabled, because switching that off throws the keyboard focus somewhere else.
-    /// </summary>
+    /// <summary>Not IsEnabled, because switching that off throws the keyboard focus somewhere else.</summary>
     public static void SetBusy(UIElement element, bool busy) => (element.IsHitTestVisible, element.Opacity) = (!busy, busy ? 0.5 : 1);
 
     public static ProgressRing Ring()
@@ -88,7 +85,6 @@ static class Ui
         return false;
     }
 
-    /// <summary>Focuses the first control that can take focus. Returns false if there is none.</summary>
     public static bool FocusFirst(DependencyObject root, FocusState how = FocusState.Programmatic) =>
         FocusManager.FindFirstFocusableElement(root) is Control c && c.Focus(how);
 

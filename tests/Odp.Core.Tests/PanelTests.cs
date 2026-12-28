@@ -58,7 +58,7 @@ sealed class PanelBench : IAsyncDisposable
 [TestClass]
 public sealed class PanelTests
 {
-    [TestMethod] // 02, 9.2
+    [TestMethod]
     [DataRow(Preset, M.Normal, "The monitor changed brightness to 90. It was set back to 20.")]
     [DataRow(Preset, M.Srgb, "sRGB set brightness to 90 and holds it there. Yours (20) comes back when you leave sRGB.")]
     [DataRow(Game, M.Fps, "FPS mode set brightness to 100 and holds it there. Yours (20) comes back when you turn it off.")]
@@ -91,7 +91,7 @@ public sealed class PanelTests
         Assert.AreEqual("Brightness also changed: 0 to 90.", b.Panel.Note.Text);
     }
 
-    [TestMethod] // R-17.3, MSG-01, MSG-02
+    [TestMethod]
     public async Task ProblemsAreNamed()
     {
         await using var b = await PanelBench.StartAsync();
@@ -116,7 +116,7 @@ public sealed class PanelTests
         Assert.IsTrue(b.Panel.CanUndo);
     }
 
-    [TestMethod] // R-02.3
+    [TestMethod]
     public async Task ReturnToBaseLeavesCustom()
     {
         await using var b = await PanelBench.StartAsync();
@@ -126,7 +126,7 @@ public sealed class PanelTests
         Assert.AreEqual(M.Warm, b.Monitor.Get(0x14));
     }
 
-    [TestMethod] // R-08.9, R-16.10, R-09.12
+    [TestMethod]
     public async Task SilenceBlocksOnlyWhatNeedsTheMonitor()
     {
         await using var b = await PanelBench.StartAsync();
@@ -271,7 +271,7 @@ public sealed class PanelTests
         Assert.IsNull(b.Panel.SwitchingRow);
     }
 
-    [TestMethod] // R-16.1 to R-16.3, R-16.9
+    [TestMethod]
     public async Task ProfilesAreSavedUsedAndDeleted()
     {
         await using var b = await PanelBench.StartAsync();
@@ -294,7 +294,7 @@ public sealed class PanelTests
         Assert.AreEqual("Night reading", b.Panel.Profiles.Profiles[1].Name);
     }
 
-    [TestMethod] // R-16.1, R-21.2, R-05.12, and deleted samples stay deleted
+    [TestMethod]
     public async Task EverythingSurvivesARestart()
     {
         string folder = Directory.CreateTempSubdirectory("odp-test").FullName;
@@ -323,7 +323,7 @@ public sealed class PanelTests
         finally { Directory.Delete(folder, true); }
     }
 
-    [TestMethod] // R-16.11, R-21.8
+    [TestMethod]
     [DataRow("{ broken")]
     [DataRow("{\"format\":1,\"data\":{\"keepBrightness\":\"yes\"}}")]
     [DataRow("")]
@@ -360,7 +360,7 @@ public sealed class PanelTests
         finally { Directory.Delete(folder, true); }
     }
 
-    [TestMethod] // R-09.2 to R-09.5, R-09.9
+    [TestMethod]
     public async Task ModeIsKeptOrGoesBack()
     {
         await using var b = await PanelBench.StartAsync();
@@ -387,7 +387,7 @@ public sealed class PanelTests
         Assert.AreEqual(FakeWindows.Best, b.Windows.Saved);
     }
 
-    [TestMethod] // R-06.8, R-09.8, R-21.4
+    [TestMethod]
     public async Task ModeProblemsAndSideEffects()
     {
         await using var b = await PanelBench.StartAsync();
@@ -477,7 +477,7 @@ public sealed class PanelTests
         Assert.AreEqual(0, w.Restores);
     }
 
-    [TestMethod] // R-10.3, R-10.6, and changes seen during the wait
+    [TestMethod]
     public async Task InputSwitchReportsWhatHappened()
     {
         await using var b = await PanelBench.StartAsync();

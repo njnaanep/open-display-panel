@@ -6,10 +6,8 @@ using Odp.Core;
 
 namespace Odp.App;
 
-/// <summary>Shows which buttons on the monitor to press, one step at a time.</summary>
 sealed partial class ButtonGuide : UserControl
 {
-    /// <summary>Remembered until the app exits.</summary>
     static readonly Dictionary<ControlId, int> Steps = [];
 
     readonly ControlId _id;

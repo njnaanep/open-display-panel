@@ -1,13 +1,9 @@
 namespace Odp.Core;
 
-/// <param name="What">Short name for the button, for example "brightness".</param>
-/// <param name="Back">What to say afterward, for example "Brightness is back to 0."</param>
 /// <param name="Slider">Set for range controls only. Quick steps on the same slider become one entry.</param>
-/// <param name="NeedsMonitor">False for changes that work without the monitor.</param>
 /// <param name="Revert">Puts the old values back. Returns false if something did not return.</param>
 public sealed record UndoEntry(string What, string Back, ControlId? Slider, bool NeedsMonitor, Func<Task<bool>> Revert);
 
-/// <summary>This session's history. Used from one thread.</summary>
 public sealed class UndoService(TimeProvider clock)
 {
     readonly Stack<UndoEntry> _entries = new();

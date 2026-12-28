@@ -34,7 +34,8 @@ The app is not signed, so Windows may show "Windows protected your PC". If you t
 
 ## Known limits
 
-- This is an early version. Switching the input and the timed return depend on the monitor. Know where its input button is before you try.
+- This is an early version. It has run on one PC with one monitor so far.
+- Switching the input depends on the monitor. Coming back by itself is not tested while the other input shows a picture, so know where the monitor's input button is before you try.
 - FreeSync and color settings of the graphics card are not changed here. The app opens AMD Software instead.
 - Overdrive, shadow control, low blue light and similar settings are only reachable with the monitor's buttons.
 - Factory reset is left out until it has been tested.
