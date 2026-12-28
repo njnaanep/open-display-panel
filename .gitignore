@@ -5,3 +5,5 @@ out/
 TestResults/
 *.user
 *.binlog
+.claude/
+CLAUDE.local.md
