@@ -26,6 +26,7 @@ sealed partial class PageView : UserControl
     readonly StackPanel _rows = new() { Spacing = 4 };
     readonly StackPanel _root;
     readonly Grid _header;
+    readonly HashSet<UIElement> _headings = [];
 
     public List<SettingRow> Rows { get; } = [];
     /// <summary>Extra work on each refresh.</summary>
@@ -75,6 +76,7 @@ sealed partial class PageView : UserControl
         heading.Margin = new(0, 20, 0, 4);
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
         _rows.Children.Add(heading);
+        _headings.Add(heading);
     }
 
     public void SetNarrow(bool narrow)
@@ -93,6 +95,11 @@ sealed partial class PageView : UserControl
         _undo.IsEnabled = _panel.CanUndo;
         foreach (var row in Rows) row.Refresh?.Invoke();
         foreach (var r in Refreshers) r();
+        // A heading without settings under it says nothing, for example while the monitor has not answered yet.
+        bool any = false;
+        foreach (var child in _rows.Children.Reverse())
+            if (!_headings.Contains(child)) any |= child.Visibility == Visibility.Visible;
+            else { Ui.Show((FrameworkElement)child, any); any = false; }
     }
 }
 
