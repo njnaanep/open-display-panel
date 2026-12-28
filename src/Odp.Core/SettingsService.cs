@@ -44,7 +44,8 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
     enum WriteEnd { Done, Adjusted, Rejected }
 
     public MonitorState State { get { lock (_gate) return _state; } }
-    public ControlTable? Table => _session?.Table;
+    /// <summary>What the display offers. Kept while it is silent, so its settings stay on screen.</summary>
+    public ControlTable? Table { get; private set; }
     public event Action<MonitorState>? StateChanged;
     /// <summary>The monitor call that hung has returned, or the handle is useless. Match the display again.</summary>
     public event Action? ConnectionLost;
@@ -66,6 +67,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
             else if (_session == session) ConnectionLost?.Invoke();
         };
         _session = session;
+        Table = session.Table;
         lock (_gate) _state = (keepValues ? _state : MonitorState.Empty) with { OwnBrightness = memory.OwnBrightness, CustomBase = memory.CustomBase };
 
         // An unknown model needs its capability text first, because that decides what is offered.
@@ -73,6 +75,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
         {
             if (!await ReadCapabilitiesAsync(repeat: false) || _session != session) { SetSilent(session); return false; }
             _session = session = new Session(queue, new ControlTable(null, memory.Capabilities), memory, save, reopen);
+            Table = session.Table;
         }
         return await RefreshAsync(Daily) && await RefreshAsync(Rest);
     }
@@ -81,6 +84,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
     public async Task DisconnectAsync(ConnectionState reason)
     {
         await CloseSessionAsync();
+        if (reason == ConnectionState.Refused) Table = null;
         SetState(s => s with { Connection = reason, Readings = LastKnown(s.Readings), Slow = null });
     }
 
@@ -127,6 +131,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
             var missing = new List<ControlId>();
             foreach (var id in ids)
             {
+                if (only is null && values.Count > 0 && session.Queue.HasWaiting) break; // the user goes first
                 if (session.Dragging == id) continue;
                 if (Read(session, t, id) is { } value) values[id] = value;
                 else if (values.Count == 0 && only != Rest) return false; // no first answer: do not wait for a dozen more
@@ -157,7 +162,7 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
         return true;
     }
 
-    public LockInfo? GetLock(ControlId id) => _session?.Table.LockOf(Values(State), id);
+    public LockInfo? GetLock(ControlId id) => Table?.LockOf(Values(State), id);
 
     static Dictionary<ControlId, int> Values(MonitorState state) =>
         state.Readings.Where(r => r.Value.Value is not null).ToDictionary(r => r.Key, r => r.Value.Value!.Value);
@@ -174,6 +179,8 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
             {
                 var before = ReadAll(session, t, Modes.Append(id), []);
                 if (session.Table.IsLocked(before, id)) { Publish(session, before); return false; }
+                // The first color level switches the preset to Custom and moves brightness. Leave that to ChangeAsync, which puts it back.
+                if (Gains.Contains(id) && before.TryGetValue(ControlId.Preset, out var preset) && preset != ChangePlanner.Custom) return false;
                 session.Drag.Clear();
                 foreach (var (k, v) in before) session.Drag[k] = v;
                 session.DragOwn = session.Memory.OwnBrightness;

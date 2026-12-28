@@ -83,7 +83,7 @@ public sealed class ControlTable
 }
 
 /// <summary>Reads the capability text a monitor sends, for example <c>model(24G2)vcp(10 12 14(05 06))</c>.</summary>
-public sealed record Capabilities(string? Model, IReadOnlyDictionary<byte, IReadOnlyList<int>> Codes)
+public sealed record Capabilities(string? Model, IReadOnlyDictionary<byte, IReadOnlyList<int>> Codes, string? Version = null)
 {
     public static Capabilities Parse(string? text)
     {
@@ -108,7 +108,7 @@ public sealed record Capabilities(string? Model, IReadOnlyDictionary<byte, IRead
                 if (ok) codes[code] = values;
             }
         }
-        return new(Section(text, "model"), codes);
+        return new(Section(text, "model"), codes, Section(text, "mccs_ver"));
     }
 
     static string? Section(string? text, string name)

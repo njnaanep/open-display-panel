@@ -20,6 +20,7 @@ public sealed class Panel : IAsyncDisposable
     CancellationTokenSource? _returnNow;
     Task? _inputTask;
     int _change;
+    Task _changes = Task.CompletedTask;
     long _lastRefresh = long.MinValue;
 
     public SettingsService Monitor { get; }
@@ -134,7 +135,12 @@ public sealed class Panel : IAsyncDisposable
     public string ValueText(ControlId id, int value) => Texts.Value(Table, id, value);
 
     /// <param name="row">Where to show the message. A "Turn off game mode" link sits in the row it frees.</param>
-    public async Task ChangeAsync(ControlId id, int value, ControlId? row = null)
+    public Task ChangeAsync(ControlId id, int value, ControlId? row = null) => Track(ApplyAsync(id, value, row));
+
+    /// <summary>Remembers running changes, so that an undo right after a click reverts that click and not the step before it.</summary>
+    Task Track(Task change) { _changes = _changes.IsCompleted ? change : Task.WhenAll(_changes, change); return change; }
+
+    async Task ApplyAsync(ControlId id, int value, ControlId? row)
     {
         if (Table is not { } table) return;
         int change = ++_change;
@@ -184,6 +190,7 @@ public sealed class Panel : IAsyncDisposable
 
     public async Task UndoAsync()
     {
+        await _changes;
         if (!CanUndo) return;
         var entry = Undo.Next!;
         var row = Note?.Row;
@@ -201,7 +208,9 @@ public sealed class Panel : IAsyncDisposable
     string ModelName => Display.Current?.Identity is { } id ? id.EdidName ?? id.EdidId : "";
     public bool CanUse(Profile p) => Ready && p.Model == ModelName;
 
-    public async Task UseProfileAsync(Profile profile)
+    public Task UseProfileAsync(Profile profile) => Track(ApplyAsync(profile));
+
+    async Task ApplyAsync(Profile profile)
     {
         if (Table is not { } table || !CanUse(profile)) return;
         int change = ++_change;

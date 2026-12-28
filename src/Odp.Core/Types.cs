@@ -41,7 +41,7 @@ public interface IWindowsDisplay
 public sealed record DisplayIdentity(string DevicePath, string EdidId, string? EdidName);
 public enum WriteAccess { Allowed, NoReply, Ambiguous, Virtual, Internal, RemoteSession }
 public sealed record DisplayMatch(DisplayIdentity Identity, string GdiName, bool IsMain, WriteAccess Access,
-    ModelProfile? Model, string Connection, string GraphicsCard);
+    ModelProfile? Model, string Connection, string GraphicsCard, (int Width, int Height)? Native = null, int? Year = null);
 
 // ---- State ----
 

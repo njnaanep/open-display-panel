@@ -4,22 +4,6 @@ using M = Odp.Core.Tests.FakeMonitor;
 
 namespace Odp.Core.Tests;
 
-sealed class FakeWindows : IWindowsDisplay
-{
-    public static readonly DisplayMode Best = new(1920, 1080, 144, 0);
-    public DisplayMode Saved = Best, Now = Best;
-    public ModeResult Answer = ModeResult.Ok, SaveAnswer = ModeResult.Ok;
-    public List<DisplayMode> List = [.. new[] { 144, 120, 60 }.Select(h => Best with { Hertz = h }), new(1600, 900, 60, 0), new(1280, 720, 144, 0)];
-    public int Restores;
-
-    public DisplayMode? GetCurrent(string gdiName) => Now;
-    public IReadOnlyList<DisplayMode> GetModes(string gdiName) => List;
-    public ModeResult Test(string gdiName, DisplayMode mode) => Answer;
-    public ModeResult ApplyTemporary(string gdiName, DisplayMode mode) { Now = mode; return ModeResult.Ok; }
-    public ModeResult Save(string gdiName, DisplayMode mode) { if (SaveAnswer == ModeResult.Ok) Saved = Now = mode; return SaveAnswer; }
-    public ModeResult RestoreSaved(string gdiName) { Restores++; Now = Saved; return ModeResult.Ok; }
-}
-
 /// <summary>The whole panel with a fake monitor, a fake Windows and a real folder.</summary>
 sealed class PanelBench : IAsyncDisposable
 {
@@ -161,6 +145,65 @@ public sealed class PanelTests
         b.Monitor.Dead = false;
         Assert.IsTrue(await b.Panel.CheckAsync());
         Assert.IsTrue(b.Panel.Ready);
+    }
+
+    [TestMethod] // The slider sends live values first, then the final one
+    [DataRow(Brightness, 0x10)]
+    [DataRow(Contrast, 0x12)]
+    [DataRow(R, 0x16)]
+    public async Task DraggingIsOneStepWithItsSideEffects(ControlId id, int code)
+    {
+        await using var b = await PanelBench.StartAsync();
+        int old = b.Monitor.Get((byte)code);
+        foreach (int start in new[] { 10, 40 }) // for red, the second drag starts in Custom
+        {
+            for (int v = start; v < start + 5; v++) b.Panel.Preview(id, v);
+            await b.Panel.ChangeAsync(id, start + 5);
+            Assert.AreEqual(start + 5, b.Monitor.Get((byte)code));
+            if (id == R)
+            {
+                Assert.AreEqual((M.Custom, 0), (b.Monitor.Get(0x14), b.Monitor.Get(0x10)));
+                Assert.AreEqual(M.Custom, b.Panel.State[Preset].Value);
+                if (start == 10) Assert.AreEqual("Color warmth is now Custom, based on Warm.", b.Panel.Note?.Text);
+            }
+            b.Clock.Advance(TimeSpan.FromSeconds(3));
+        }
+        await b.Panel.UndoAsync();
+        Assert.AreEqual(15, b.Monitor.Get((byte)code));
+        await b.Panel.UndoAsync();
+        Assert.AreEqual((old, M.Warm, 0), (b.Monitor.Get((byte)code), b.Monitor.Get(0x14), b.Monitor.Get(0x10)));
+        Assert.IsNull(b.Panel.Undo.Next);
+    }
+
+    [TestMethod] // Undo pressed before the monitor has finished the change
+    public async Task UndoRevertsTheClickJustMade()
+    {
+        await using var b = await PanelBench.StartAsync();
+        await b.Panel.ChangeAsync(Brightness, 20);
+        b.Clock.Advance(TimeSpan.FromSeconds(3));
+        var change = b.Panel.ChangeAsync(Preset, M.Srgb);
+        await b.Panel.UndoAsync();
+        await change;
+        Assert.AreEqual((M.Warm, 20), (b.Monitor.Get(0x14), b.Monitor.Get(0x10)));
+        await b.Panel.UndoAsync();
+        Assert.AreEqual(0, b.Monitor.Get(0x10));
+        Assert.IsNull(b.Panel.Undo.Next);
+    }
+
+    [TestMethod] // A click right after the window opens does not wait for a full reading
+    public async Task RefreshMakesWayForTheUser()
+    {
+        await using var b = await PanelBench.StartAsync();
+        await b.Settled(() => b.Panel.Display.Memory.Capabilities is not null);
+        int reads = 0;
+        b.Monitor.OnCall = () => { Interlocked.Increment(ref reads); Thread.Sleep(20); };
+        var refresh = b.Panel.Monitor.RefreshAsync();
+        await b.Settled(() => reads > 0);
+        var change = b.Panel.ChangeAsync(Contrast, 60);
+        Assert.IsTrue(await refresh);
+        Assert.IsLessThan(6, reads);
+        await change;
+        Assert.AreEqual(60, b.Monitor.Get(0x12));
     }
 
     [TestMethod] // R-16.1 to R-16.3, R-16.9

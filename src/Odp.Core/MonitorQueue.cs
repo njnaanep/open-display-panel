@@ -51,6 +51,9 @@ public sealed class MonitorQueue : IAsyncDisposable
     /// <summary>True when a job has had no answer for one second.</summary>
     public event Action<bool>? SlowChanged;
 
+    /// <summary>Other work is waiting. Long background reads stop early then.</summary>
+    internal bool HasWaiting { get { lock (_gate) return _waiting.Count > 0; } }
+
     /// <param name="replaceKey">A waiting job with the same key is replaced, but only if it is the last one waiting.</param>
     /// <param name="dropKey">Waiting jobs with this key are dropped first.</param>
     public Task<JobResult<T>> RunAsync<T>(Func<IMonitorTransport, T> work, string? replaceKey = null, string? dropKey = null)

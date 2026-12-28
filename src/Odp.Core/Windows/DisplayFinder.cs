@@ -16,22 +16,30 @@ public static class DisplayFinder
     public static async Task<IReadOnlyList<DisplayMatch>> FindAllAsync()
     {
         var raw = await Task.Run(ReadPaths);
-        for (int i = 0; i < raw.Count; i++) raw[i] = raw[i] with { Confirmed = await ConfirmAsync(raw[i]) };
+        for (int i = 0; i < raw.Count; i++) raw[i] = await ConfirmAsync(raw[i]);
         return DisplayMatcher.Classify(raw, IsRemoteSession);
     }
 
     /// <summary>Asks a second, independent Windows function about the same device path.</summary>
-    static async Task<bool> ConfirmAsync(RawDisplay display)
+    static async Task<RawDisplay> ConfirmAsync(RawDisplay display)
     {
         try
         {
             var monitor = await DisplayMonitor.FromInterfaceIdAsync(display.DevicePath);
-            return monitor is not null && (monitor.DisplayName == (display.EdidName ?? "") || display.EdidName is null);
+            if (monitor is null) return display;
+            var edid = monitor.GetDescriptor(DisplayMonitorDescriptorKind.Edid); // only the year is taken from it
+            var size = monitor.NativeResolutionInRawPixels;
+            return display with
+            {
+                Confirmed = display.EdidName is null || monitor.DisplayName == display.EdidName,
+                Native = size.Width > 0 && size.Height > 0 ? (size.Width, size.Height) : null,
+                Year = edid.Length > 17 && edid[17] > 0 ? 1990 + edid[17] : null,
+            };
         }
         catch (Exception e)
         {
             Log.Error("confirm display", e);
-            return false;
+            return display;
         }
     }
 

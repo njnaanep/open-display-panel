@@ -1,8 +1,41 @@
 <Window x:Class="Odp.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:tk="using:CommunityToolkit.WinUI.Controls">
-  <StackPanel Padding="24" Spacing="8">
-    <tk:SettingsCard Header="Brightness" Description="Empty app"><Slider Width="200" /></tk:SettingsCard>
-  </StackPanel>
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid x:Name="Root">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <TitleBar x:Name="Bar" Title="Open Display Panel" IsBackButtonVisible="False" IsPaneToggleButtonVisible="False">
+      <TitleBar.IconSource>
+        <ImageIconSource ImageSource="ms-appx:///Assets/app.ico" />
+      </TitleBar.IconSource>
+      <AutoSuggestBox x:Name="Search" PlaceholderText="Find a setting" QueryIcon="Find"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" UpdateTextOnSelect="False"
+                      AutomationProperties.Name="Find a setting" AutomationProperties.LandmarkType="Search" />
+    </TitleBar>
+    <NavigationView x:Name="Nav" Grid.Row="1" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
+                    IsPaneToggleButtonVisible="False" IsTitleBarAutoPaddingEnabled="False" AlwaysShowHeader="False"
+                    CompactModeThresholdWidth="641" ExpandedModeThresholdWidth="800" OpenPaneLength="220"
+                    AutomationProperties.Name="Pages">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+          <!-- Holds the search box when the title bar is too narrow for it -->
+          <Border x:Name="SearchRow" Margin="12,8,12,0" Visibility="Collapsed" />
+          <StackPanel x:Name="Bars" />
+        </StackPanel>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" IsTabStop="False" HorizontalScrollMode="Disabled"
+                      VerticalScrollBarVisibility="Auto" AutomationProperties.LandmarkType="Main">
+          <Grid x:Name="Host" MaxWidth="1000" />
+        </ScrollViewer>
+        <TeachingTip x:Name="Tip" Title="Quick controls are next to the clock" PreferredPlacement="BottomRight"
+                     Subtitle="Windows hides new icons behind the arrow beside the clock. Drag the icon onto the taskbar to keep it in view."
+                     ActionButtonContent="Open taskbar settings" CloseButtonContent="Close" />
+      </Grid>
+    </NavigationView>
+  </Grid>
 </Window>
