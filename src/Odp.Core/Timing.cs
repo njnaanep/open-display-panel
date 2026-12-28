@@ -21,7 +21,8 @@ public static class Timing
     public static readonly TimeSpan LockCheckFresh = Ms(2000);
     public static readonly TimeSpan DisplayChangeQuiet = Ms(500);
     public static readonly TimeSpan[] ResumeTries = [Ms(1000), Ms(2000), Ms(4000), Ms(8000), Ms(15000)];
-    // Measured: the AOC is silent for about 11 seconds while it changes back. Asking five times in that time went with repeated black screens.
+    // Measured on the AOC: with nothing on HDMI 1 it was back by itself within 15 seconds. Five requests, 2 seconds apart, went with
+    // 11 seconds of silence and black screens. So the app reads first, asks once, and then waits.
     public const int InputReturnWrites = 2;
     public const int InputReturnReads = 15;
     public static readonly TimeSpan InputReturnStep = Ms(1000);

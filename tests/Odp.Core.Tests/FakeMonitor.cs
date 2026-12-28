@@ -30,7 +30,7 @@ public sealed class FakeMonitor : IMonitorTransport
     /// <summary>The monitor goes silent before this call, counted from now.</summary>
     public int? DieAfterCalls { set { lock (_gate) { _calls = 0; _dieAt = value; } } }
     int? _dieAt;
-    /// <summary>Measured: silent while another input is shown, and for this many reads after it was told to come back. Assumed: each new request starts over.</summary>
+    /// <summary>Silent while another input is shown, and for this many reads after a request to come back. Each new request starts over. Assumed, not measured.</summary>
     public int? SilentReadsAfterInput { get; init; }
     int _silentReads;
     public bool LoseEveryFifthWrite { get; set; }

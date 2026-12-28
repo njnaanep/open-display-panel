@@ -21,7 +21,7 @@ jobs:
           $zip = "OpenDisplayPanel-$v-win-x64.zip"
           Copy-Item LICENSE, README.txt, THIRD-PARTY-NOTICES.txt out/OpenDisplayPanel
           Compress-Archive out/OpenDisplayPanel "out/$zip"
-          "$((Get-FileHash "out/$zip").Hash.ToLower())  $zip" | Set-Content "out/$zip.sha256"
+          "$((Get-FileHash "out/$zip").Hash.ToLower())  $zip`n" | Set-Content -NoNewline "out/$zip.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: download, path: out/*.zip* }
   release: # a tag makes a draft, which a person publishes after checking it
