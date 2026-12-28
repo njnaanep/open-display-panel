@@ -135,6 +135,16 @@ public sealed class Panel : IAsyncDisposable
         else await Display.ConnectAsync();
     }
 
+    /// <summary>
+    /// Windows reported a display change. A trial causes such messages itself. They are left alone until it ends,
+    /// because matching the display again would get in the way of the countdown.
+    /// </summary>
+    public Task DisplaysChangedAsync()
+    {
+        Log.Write("display change message");
+        return Modes.Running is null ? Display.DisplaysChangedAsync() : Task.CompletedTask;
+    }
+
     // ---- Monitor settings ----
 
     public LockInfo? LockOf(ControlId id) => Monitor.GetLock(id);
@@ -307,6 +317,7 @@ public sealed class Panel : IAsyncDisposable
         }
         else Show(null, $"{name} went back to {from}.");
         _ = ReadModesAsync();
+        _ = Display.DisplaysChangedAsync(); // makes up for the messages ignored during the trial
     }
 
     // ---- Input and reset ----

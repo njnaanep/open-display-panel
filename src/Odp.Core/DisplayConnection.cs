@@ -57,6 +57,19 @@ public sealed class DisplayConnection(SettingsService service, JsonFile<Dictiona
         }
     }
 
+    /// <summary>A monitor that has just changed its mode may miss a question or two, so single values are asked for again.</summary>
+    async Task FillGapsAsync(CancellationToken stop)
+    {
+        foreach (var wait in Timing.ResumeTries.Take(3))
+        {
+            if (!service.HasGaps || !await WaitAsync(wait, stop) || Paused || !service.HasGaps) return;
+            if (await service.RefreshAsync() || stop.IsCancellationRequested) continue;
+            await service.DisconnectAsync(ConnectionState.Waiting);
+            await RetryAsync(stop);
+            return;
+        }
+    }
+
     async Task RetryAsync(CancellationToken stop)
     {
         for (int i = 0; i < Timing.ResumeTries.Length; i++)
@@ -96,6 +109,7 @@ public sealed class DisplayConnection(SettingsService service, JsonFile<Dictiona
         bool ok = await service.ConnectAsync(open(chosen), chosen.Model, memory, SaveMemory, () => open(chosen), keepValues: same);
         if (stop.IsCancellationRequested) return false;
         Changed?.Invoke();
+        if (ok) _ = FillGapsAsync(stop);
         return ok;
     }
 }

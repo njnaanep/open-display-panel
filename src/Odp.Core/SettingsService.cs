@@ -46,6 +46,8 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
     public MonitorState State { get { lock (_gate) return _state; } }
     /// <summary>What the display offers. Kept while it is silent, so its settings stay on screen.</summary>
     public ControlTable? Table { get; private set; }
+    /// <summary>The monitor answers, but some values are old or missing. Common right after a display change.</summary>
+    public bool HasGaps => State is { Connection: ConnectionState.Ready } s && s.Readings.Values.Any(r => r.State != ReadingState.Live);
     public event Action<MonitorState>? StateChanged;
     /// <summary>The monitor call that hung has returned, or the handle is useless. Match the display again.</summary>
     public event Action? ConnectionLost;
@@ -617,7 +619,13 @@ public sealed class SettingsService(TimeProvider clock, Func<bool> keepBrightnes
     void SetState(Func<MonitorState, MonitorState> change)
     {
         MonitorState state;
-        lock (_gate) state = _state = change(_state);
+        ConnectionState before;
+        lock (_gate)
+        {
+            before = _state.Connection;
+            state = _state = change(_state);
+        }
+        if (state.Connection != before) Log.Write($"connection {state.Connection}");
         StateChanged?.Invoke(state);
     }
 }

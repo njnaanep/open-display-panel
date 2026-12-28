@@ -47,7 +47,7 @@ public partial class App : Application
         _tray.Clicked += _flyout.Toggle;
         _tray.OpenChosen += () => _window.Open();
         _tray.ExitChosen += Exit;
-        _tray.DisplaysChanged += () => { if (_panel.Modes.Running is null) _ = _panel.Display.DisplaysChangedAsync(); };
+        _tray.DisplaysChanged += () => _ = _panel.DisplaysChangedAsync();
         _tray.WokeUp += () => _ = _panel.Display.ResumeAsync();
         _flyout.Dismissed += _tray.Focus;
         _window.CloseRequested += () =>

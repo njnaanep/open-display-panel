@@ -406,6 +406,33 @@ public sealed class PanelTests
         Assert.AreEqual((FakeWindows.Best, null), (b.Windows.Now, b.Panel.Modes.Running));
     }
 
+    [TestMethod] // Found on the real display: after a trial nothing looked at the monitor again
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TheMonitorIsReadAgainAfterATrial(bool keep)
+    {
+        await using var b = await PanelBench.StartAsync();
+        await b.Panel.TryModeAsync(Refresh, FakeWindows.Best with { Hertz = 120 });
+        await b.Panel.DisplaysChangedAsync();
+        Assert.AreEqual(ConnectionState.Ready, b.Panel.State.Connection); // left alone during the countdown
+        b.Monitor.Buttons(0x10, 40);
+        if (keep) await b.Panel.Modes.KeepAsync(); else await b.Panel.Modes.GoBackAsync();
+        await b.Settled(() => b.Panel.Ready && b.Panel.State[Brightness].Value == 40);
+    }
+
+    [TestMethod] // Found on the real display: game mode failed three times right after the switch to 120 Hz
+    public async Task AMissedReadingIsAskedForAgain()
+    {
+        await using var b = await PanelBench.StartAsync();
+        b.Monitor.Buttons(0xDC, M.Gamer1);
+        b.Monitor.Unreadable.Add(0xDC);
+        int calls = 0;
+        b.Monitor.OnCall = () => { if (++calls == 20) b.Monitor.Unreadable.Clear(); };
+        await b.Panel.DisplaysChangedAsync();
+        await b.Settled(() => b.Panel.State[Game] is { Value: M.Gamer1, State: ReadingState.Live });
+        Assert.IsFalse(b.Panel.Monitor.HasGaps);
+    }
+
     [TestMethod] // Exit during the countdown
     public async Task ClosingTheAppGoesBack()
     {

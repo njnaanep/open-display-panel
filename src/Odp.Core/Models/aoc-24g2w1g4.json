@@ -30,7 +30,7 @@
     { "when": { "control": "game", "values": ["0B"] }, "controls": ["brightness"], "fixedBrightness": 100,
       "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Measured", "fixedBrightnessEvidence": "Measured" },
     { "when": { "control": "game", "values": ["0C", "0D"] }, "controls": ["brightness"], "fixedBrightness": 100,
-      "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Reported", "fixedBrightnessEvidence": "Untested" },
+      "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Reported", "fixedBrightnessEvidence": "Measured" },
     { "when": { "control": "game", "values": ["0B", "0C", "0D"] }, "controls": ["contrast", "preset", "r", "g", "b"],
       "wayOut": { "control": "game", "values": ["00"] }, "evidence": "Reported" },
     { "when": { "control": "game", "values": ["0E", "0F", "10"] }, "controls": ["preset", "r", "g", "b"],
@@ -42,9 +42,9 @@
   ],
   "sideEffects": [
     { "writing": ["preset"], "to": ["06", "08"], "changes": "brightness", "putBack": true, "evidence": "Measured" },
-    { "writing": ["preset"], "to": ["0B"], "changes": "brightness", "putBack": true, "evidence": "Untested" },
+    { "writing": ["preset"], "to": ["0B"], "changes": "brightness", "putBack": true, "evidence": "Measured" },
     { "writing": ["game"], "to": ["0E"], "changes": "brightness", "putBack": true, "evidence": "Measured" },
-    { "writing": ["game"], "to": ["0F", "10"], "changes": "brightness", "putBack": true, "evidence": "Untested" },
+    { "writing": ["game"], "to": ["0F", "10"], "changes": "brightness", "putBack": true, "evidence": "Measured" },
     { "writing": ["r", "g", "b"], "changes": "preset", "becomes": "0B", "evidence": "Measured" }
   ],
   "sampleProfiles": [
